@@ -6,6 +6,7 @@ FastAPI backend for the AI Japanese real estate voice assistant. See `../plan.md
 uv sync                          # install dependencies
 cp .env.example .env             # then set OPENAI_API_KEY
 uv run python -m app.main        # start server on http://127.0.0.1:8000 (docs at /docs)
+uv run python cli.py devices     # list audio devices + show which ones .env selects
 uv run pytest                    # tests
 uv run ruff check . && uv run ruff format --check .   # lint + format check
 ```
