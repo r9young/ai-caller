@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,6 +24,10 @@ class Settings(BaseSettings):
     # Audio devices (name or index as shown by `audio/devices.py`; None = system default)
     audio_input_device: str | None = None
     audio_output_device: str | None = None
+    # half_duplex: mic muted while AI speaks (safe with speakers, no interruptions)
+    # full_duplex: mic always live (needs headphones, agent can interrupt the AI)
+    audio_echo_mode: Literal["half_duplex", "full_duplex"] = "half_duplex"
+    audio_echo_tail_ms: int = 300
 
     # Storage
     sessions_dir: Path = Field(default=BACKEND_DIR / "sessions")
