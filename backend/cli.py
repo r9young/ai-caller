@@ -5,13 +5,23 @@ Usage:
     uv run python cli.py echo                 # audio round-trip test (mode depends on .env)
     uv run python cli.py echo --mode record   # record a few seconds, then play them back
     uv run python cli.py echo --mode live     # live mic -> output passthrough (headphones only)
+    uv run python cli.py say                  # connect to OpenAI Realtime; AI speaks one sentence
 """
 
 import argparse
+import asyncio
 import sys
 import threading
 import time
 
+from app.agent.realtime_session import (
+    AiAudio,
+    AiTranscriptDelta,
+    AiTurnDone,
+    RealtimeConfig,
+    RealtimeVoiceSession,
+    SessionError,
+)
 from app.audio.devices import DeviceSelectionError, format_device_table, list_devices
 from app.audio.devices import select_devices as select_audio_devices
 from app.audio.echo_mode import looks_like_speakers, mic_gate
@@ -163,6 +173,78 @@ def cmd_echo(args: argparse.Namespace) -> int:
     )
 
 
+OPENING_LINE = (
+    "お忙しいところ失礼いたします。AIアシスタントです。"
+    "物件の空室状況についてお伺いしてもよろしいでしょうか。"
+)
+SAY_INSTRUCTIONS = (
+    "You are a polite Japanese-speaking AI assistant calling a real estate agent. "
+    "Always speak natural, polite business Japanese (敬語)."
+)
+
+
+async def _say(text: str, timeout: float) -> int:
+    settings = get_settings()
+    key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else ""
+    if not key:
+        print("OPENAI_API_KEY is not set. Add it to backend/.env and try again.", file=sys.stderr)
+        return 1
+    try:
+        _, out_dev = select_audio_devices(settings)
+    except DeviceSelectionError as e:
+        print(f"Selection error: {e}", file=sys.stderr)
+        return 1
+
+    config = RealtimeConfig(
+        api_key=key,
+        instructions=SAY_INSTRUCTIONS,
+        model=settings.openai_realtime_model,
+        voice=settings.openai_realtime_voice,
+    )
+    transcript: list[str] = []
+    audio_bytes = 0
+    print(f"Connecting to OpenAI Realtime ({config.model}, voice {config.voice})...")
+    with SpeakerOutput(out_dev) as speaker:
+        async with RealtimeVoiceSession(config) as rt:
+            print(f"Connected. AI speaking on '{out_dev.name}'...")
+            await rt.request_response(
+                f"Say exactly this sentence in Japanese, and nothing else: {text}"
+            )
+
+            async def consume() -> int:
+                nonlocal audio_bytes
+                async for event in rt.events():
+                    if isinstance(event, AiAudio):
+                        speaker.write(event.pcm)
+                        audio_bytes += len(event.pcm)
+                    elif isinstance(event, AiTranscriptDelta):
+                        transcript.append(event.text)
+                    elif isinstance(event, SessionError):
+                        print(f"Realtime error: {event.message}", file=sys.stderr)
+                        return 1
+                    elif isinstance(event, AiTurnDone):
+                        return 0
+                return 1
+
+            try:
+                code = await asyncio.wait_for(consume(), timeout)
+            except TimeoutError:
+                print(f"Timed out after {timeout:.0f}s waiting for the AI.", file=sys.stderr)
+                code = 1
+        await asyncio.to_thread(speaker.wait_until_drained, 30)
+
+    print(f"AI said:  {''.join(transcript) or '(no transcript)'}")
+    print(f"Audio:    {audio_bytes / 2 / 24000:.1f}s received")
+    if code == 0 and audio_bytes == 0:
+        print("No audio was received from the AI.", file=sys.stderr)
+        code = 1
+    return code
+
+
+def cmd_say(args: argparse.Namespace) -> int:
+    return asyncio.run(_say(args.text, args.timeout))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Caller backend test harness")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -173,6 +255,11 @@ def main(argv: list[str] | None = None) -> int:
     echo.add_argument("--seconds", type=float, help="duration (live: 10, record: 5)")
     echo.add_argument("--force", action="store_true", help="allow live mode on speakers")
     echo.set_defaults(func=cmd_echo)
+
+    say = sub.add_parser("say", help="connect to OpenAI Realtime; AI speaks one sentence")
+    say.add_argument("--text", default=OPENING_LINE, help="Japanese sentence for the AI to say")
+    say.add_argument("--timeout", type=float, default=30, help="seconds to wait for the AI")
+    say.set_defaults(func=cmd_say)
 
     args = parser.parse_args(argv)
     return args.func(args)
