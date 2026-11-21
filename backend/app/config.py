@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     # OpenAI
     openai_api_key: SecretStr | None = None
+    openai_realtime_model: str = "gpt-realtime-2.1"
+    openai_realtime_voice: str = "marin"
 
     # Audio devices (name or index as shown by `audio/devices.py`; None = system default)
     audio_input_device: str | None = None
