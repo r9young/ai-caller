@@ -5,7 +5,7 @@ Usage:
     uv run python cli.py echo                 # audio round-trip test (mode depends on .env)
     uv run python cli.py echo --mode record   # record a few seconds, then play them back
     uv run python cli.py echo --mode live     # live mic -> output passthrough (headphones only)
-    uv run python cli.py say                  # connect to OpenAI Realtime; AI speaks one sentence
+    uv run python cli.py say                  # connect to OpenAI Live; AI speaks one sentence
 """
 
 import argparse
@@ -14,13 +14,15 @@ import sys
 import threading
 import time
 
-from app.agent.realtime_session import (
+from app.agent.live_session import (
     AiAudio,
     AiTranscriptDelta,
-    AiTurnDone,
-    RealtimeConfig,
-    RealtimeVoiceSession,
+    LiveConfig,
+    LiveSessionError,
+    LiveVoiceSession,
+    SessionClosed,
     SessionError,
+    SessionInfo,
 )
 from app.audio.devices import DeviceSelectionError, format_device_table, list_devices
 from app.audio.devices import select_devices as select_audio_devices
@@ -31,6 +33,7 @@ from app.audio.speaker_output import SpeakerOutput
 from app.config import get_settings
 
 SILENT_LEVEL = 0.002  # below this the mic is effectively not delivering audio
+VOICE_LEVEL = 0.005  # AI output above this counts as speech (Live streams silence too)
 
 
 def cmd_devices(_: argparse.Namespace) -> int:
@@ -183,7 +186,7 @@ SAY_INSTRUCTIONS = (
 )
 
 
-async def _say(text: str, timeout: float) -> int:
+async def _say(text: str, timeout: float, quiet_after: float = 2.0) -> int:
     settings = get_settings()
     key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else ""
     if not key:
@@ -195,47 +198,72 @@ async def _say(text: str, timeout: float) -> int:
         print(f"Selection error: {e}", file=sys.stderr)
         return 1
 
-    config = RealtimeConfig(
+    config = LiveConfig(
         api_key=key,
         instructions=SAY_INSTRUCTIONS,
-        model=settings.openai_realtime_model,
-        voice=settings.openai_realtime_voice,
+        model=settings.openai_live_model,
+        voice=settings.openai_live_voice,
+        delegate_model=settings.openai_delegate_model or None,
+        delegate_reasoning=settings.openai_delegate_reasoning,
+        delegate_web_search=settings.openai_delegate_web_search,
     )
     transcript: list[str] = []
     audio_bytes = 0
-    print(f"Connecting to OpenAI Realtime ({config.model}, voice {config.voice})...")
+    print(f"Connecting to OpenAI Live ({config.model}, voice {config.voice})...")
     with SpeakerOutput(out_dev) as speaker:
-        async with RealtimeVoiceSession(config) as rt:
-            print(f"Connected. AI speaking on '{out_dev.name}'...")
-            await rt.request_response(
-                f"Say exactly this sentence in Japanese, and nothing else: {text}"
-            )
+        try:
+            async with LiveVoiceSession(config) as live:
+                print(f"Connected (session {live.session_id}). AI speaking on '{out_dev.name}'...")
+                await live.say(f"Say exactly this sentence, in Japanese, and nothing else: {text}")
 
-            async def consume() -> int:
-                nonlocal audio_bytes
-                async for event in rt.events():
-                    if isinstance(event, AiAudio):
-                        speaker.write(event.pcm)
-                        audio_bytes += len(event.pcm)
-                    elif isinstance(event, AiTranscriptDelta):
-                        transcript.append(event.text)
-                    elif isinstance(event, SessionError):
-                        print(f"Realtime error: {event.message}", file=sys.stderr)
-                        return 1
-                    elif isinstance(event, AiTurnDone):
-                        return 0
-                return 1
+                async def feed_silence() -> None:
+                    # Live needs a continuous input stream (like an open phone line).
+                    chunk = bytes(960)  # 20 ms of silence
+                    while True:
+                        await live.send_audio(chunk)
+                        await asyncio.sleep(0.02)
 
-            try:
-                code = await asyncio.wait_for(consume(), timeout)
-            except TimeoutError:
-                print(f"Timed out after {timeout:.0f}s waiting for the AI.", file=sys.stderr)
-                code = 1
+                async def consume() -> int:
+                    nonlocal audio_bytes
+                    # Live streams output audio continuously (silence too), so "done" means
+                    # no audible audio for `quiet_after` seconds after the AI started talking.
+                    last_voice: float | None = None
+                    async for event in live.events():
+                        if isinstance(event, AiAudio):
+                            speaker.write(event.pcm)
+                            if level(event.pcm) > VOICE_LEVEL:
+                                last_voice = time.monotonic()
+                                audio_bytes += len(event.pcm)
+                            elif last_voice and time.monotonic() - last_voice > quiet_after:
+                                return 0
+                        elif isinstance(event, AiTranscriptDelta):
+                            transcript.append(event.text)
+                        elif isinstance(event, SessionInfo):
+                            print(f"Info: {event.message}")
+                        elif isinstance(event, SessionError):
+                            print(f"Live error: {event.message}", file=sys.stderr)
+                            return 1
+                        elif isinstance(event, SessionClosed):
+                            print(f"Session closed: {event.reason}")
+                            break
+                    return 0 if audio_bytes else 1
+
+                feeder = asyncio.create_task(feed_silence())
+                try:
+                    code = await asyncio.wait_for(consume(), timeout)
+                except TimeoutError:
+                    print(f"Timed out after {timeout:.0f}s waiting for the AI.", file=sys.stderr)
+                    code = 1
+                finally:
+                    feeder.cancel()
+        except LiveSessionError as e:
+            print(f"Could not start Live session: {e}", file=sys.stderr)
+            return 1
         await asyncio.to_thread(speaker.wait_until_drained, 30)
 
     print(f"AI said:  {''.join(transcript) or '(no transcript)'}")
-    print(f"Audio:    {audio_bytes / 2 / 24000:.1f}s received")
-    if code == 0 and audio_bytes == 0:
+    print(f"Speech:   {audio_bytes / 2 / 24000:.1f}s of audible AI audio")
+    if audio_bytes == 0:
         print("No audio was received from the AI.", file=sys.stderr)
         code = 1
     return code
@@ -256,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     echo.add_argument("--force", action="store_true", help="allow live mode on speakers")
     echo.set_defaults(func=cmd_echo)
 
-    say = sub.add_parser("say", help="connect to OpenAI Realtime; AI speaks one sentence")
+    say = sub.add_parser("say", help="connect to OpenAI Live; AI speaks one sentence")
     say.add_argument("--text", default=OPENING_LINE, help="Japanese sentence for the AI to say")
     say.add_argument("--timeout", type=float, default=30, help="seconds to wait for the AI")
     say.set_defaults(func=cmd_say)
