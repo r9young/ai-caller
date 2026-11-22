@@ -1,0 +1,38 @@
+:root {
+  --bg: #15171c; --panel: #1e2128; --line: #2c3039; --text: #e6e8ec; --muted: #9aa0ab;
+  --ai: #6ea8fe; --agent: #7bd88f; --warn: #f0b35a; --err: #ff6b6b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+       font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+header { display: flex; align-items: center; gap: 12px; }
+h1 { font-size: 20px; margin: 0; flex: 1; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.badge { padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--line); }
+.badge.running { background: #1f4d2c; color: var(--agent); }
+.badge.connecting { background: #4d3d1f; color: var(--warn); }
+.badge.offline { background: #4d1f1f; color: var(--err); }
+.controls { display: flex; gap: 10px; align-items: center; }
+button { font: inherit; padding: 8px 20px; border-radius: 8px; border: 0; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+#start { background: #2f6fde; color: white; }
+#stop { background: #3a3f4a; color: var(--text); }
+#details { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
+.controls { flex-wrap: wrap; }
+input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
+        background: var(--bg); color: var(--text); }
+#propertyName { width: 230px; } #room { width: 90px; }
+.meters { display: grid; grid-template-columns: 70px 1fr 70px; gap: 8px 12px; align-items: center; }
+.bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.fill { height: 100%; width: 0; transition: width .08s linear; }
+#micFill { background: var(--agent); } #aiFill { background: var(--ai); }
+.tag { font-size: 12px; color: var(--muted); }
+#micMuted { color: var(--warn); visibility: hidden; }
+#transcript { min-height: 260px; max-height: 50vh; overflow-y: auto; display: grid; gap: 8px; align-content: start; }
+.turn { display: grid; grid-template-columns: 64px 1fr; gap: 10px; }
+.who { font-size: 12px; font-weight: 600; padding-top: 2px; }
+.turn.ai .who { color: var(--ai); } .turn.agent .who { color: var(--agent); }
+.turn.sys .who, .turn.sys .text { color: var(--muted); font-size: 13px; }
+.turn.err .who, .turn.err .text { color: var(--err); font-size: 13px; }
+.empty { color: var(--muted); }

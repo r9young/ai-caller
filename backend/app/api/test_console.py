@@ -1,0 +1,67 @@
+"""Browser test console routes (a stand-in until the real frontend, plan steps 11-17).
+
+GET  /test           the page (HTML/CSS/JS in app/static/)
+POST /test/start     start a call: {"property_name": ..., "room": ...} (409 if running)
+POST /test/stop      stop it
+WS   /test/ws        live events (state, transcript, levels, errors) as JSON
+"""
+
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse
+from pydantic import BaseModel, Field
+
+from app.agent.questions import Property
+from app.api.console_state import console
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+ASSETS = {"test_console.css", "test_console_view.js", "test_console_app.js"}
+
+router = APIRouter(prefix="/test", tags=["test console"])
+
+
+class StartRequest(BaseModel):
+    property_name: str = Field(min_length=1, max_length=100)
+    room: str = Field(default="", max_length=20)
+
+
+@router.get("", response_class=HTMLResponse, include_in_schema=False)
+def page() -> str:
+    return (STATIC / "test_console.html").read_text(encoding="utf-8")
+
+
+@router.get("/static/{name}", include_in_schema=False)
+def asset(name: str) -> FileResponse:
+    if name not in ASSETS:
+        raise HTTPException(404)
+    return FileResponse(STATIC / name)
+
+
+@router.post("/start")
+async def start(body: StartRequest, request: Request) -> dict[str, str]:
+    if console.running:
+        raise HTTPException(409, "A conversation is already running.")
+    prop = Property(name=body.property_name.strip(), room=body.room.strip())
+    console.start(request.app.state.settings, prop)
+    return {"status": "starting"}
+
+
+@router.post("/stop")
+async def stop() -> dict[str, str]:
+    await console.stop()
+    return {"status": "stopped"}
+
+
+@router.websocket("/ws")
+async def events(ws: WebSocket) -> None:
+    await ws.accept()
+    console.clients.add(ws)
+    await ws.send_json(console.state)
+    try:
+        while True:
+            await ws.receive_text()  # keep the connection open; the page sends nothing
+    except WebSocketDisconnect:
+        pass
+    finally:
+        console.clients.discard(ws)

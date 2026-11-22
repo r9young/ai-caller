@@ -20,8 +20,12 @@ class Settings(BaseSettings):
 
     # OpenAI
     openai_api_key: SecretStr | None = None
-    openai_realtime_model: str = "gpt-realtime-2.1"
-    openai_realtime_voice: str = "marin"
+    # OpenAI Live: the voice model, plus an optional delegated (Responses) model
+    openai_live_model: str = "gpt-live-1.1"
+    openai_live_voice: str = "shida"
+    openai_delegate_model: str | None = "gpt-6-luna"  # empty = no delegated model
+    openai_delegate_reasoning: str = "medium"
+    openai_delegate_web_search: bool = True
 
     # Audio devices (name or index as shown by `audio/devices.py`; None = system default)
     audio_input_device: str | None = None

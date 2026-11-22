@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Caller · Test Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/test/static/test_console.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI Caller · Test Console</h1>
+    <span id="status" class="badge offline">offline</span>
+  </header>
+
+  <section class="panel controls">
+    <input id="propertyName" placeholder="Property, e.g. シティハウス東京新橋" value="シティハウス東京新橋">
+    <input id="room" placeholder="Room, e.g. 712" value="712">
+    <button id="start">Start</button>
+    <button id="stop" disabled>Stop</button>
+    <div id="details"></div>
+  </section>
+
+  <section class="panel meters">
+    <span>Mic</span><div class="bar"><div id="micFill" class="fill"></div></div>
+    <span id="micMuted" class="tag">muted</span>
+    <span>AI</span><div class="bar"><div id="aiFill" class="fill"></div></div>
+    <span></span>
+  </section>
+
+  <section class="panel">
+    <div id="transcript"><div class="empty">Enter the property, press Start, then play the agent: answer the AI through your Mac's microphone.</div></div>
+  </section>
+</main>
+<script src="/test/static/test_console_view.js"></script>
+<script src="/test/static/test_console_app.js"></script>
+</body>
+</html>

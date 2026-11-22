@@ -22,3 +22,8 @@ def level(pcm: bytes) -> float:
         return 0.0
     samples = np.frombuffer(pcm[: len(pcm) // SAMPLE_WIDTH * SAMPLE_WIDTH], dtype=np.int16)
     return float(np.sqrt(np.mean(samples.astype(np.float64) ** 2)) / 32768.0)
+
+
+def is_silent(pcm: bytes) -> bool:
+    """True if the chunk is exact digital silence (what OpenAI Live sends between turns)."""
+    return not pcm.strip(b"\x00")
