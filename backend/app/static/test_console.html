@@ -4,42 +4,7 @@
 <meta charset="utf-8">
 <title>AI Caller · Test Console</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  :root {
-    --bg: #15171c; --panel: #1e2128; --line: #2c3039; --text: #e6e8ec; --muted: #9aa0ab;
-    --ai: #6ea8fe; --agent: #7bd88f; --warn: #f0b35a; --err: #ff6b6b;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
-  header { display: flex; align-items: center; gap: 12px; }
-  h1 { font-size: 20px; margin: 0; flex: 1; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-  .badge { padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--line); }
-  .badge.running { background: #1f4d2c; color: var(--agent); }
-  .badge.connecting { background: #4d3d1f; color: var(--warn); }
-  .badge.offline { background: #4d1f1f; color: var(--err); }
-  .controls { display: flex; gap: 10px; align-items: center; }
-  button { font: inherit; padding: 8px 20px; border-radius: 8px; border: 0; cursor: pointer; }
-  button:disabled { opacity: .4; cursor: default; }
-  #start { background: #2f6fde; color: white; }
-  #stop { background: #3a3f4a; color: var(--text); }
-  #details { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
-  .meters { display: grid; grid-template-columns: 70px 1fr 70px; gap: 8px 12px; align-items: center; }
-  .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
-  .fill { height: 100%; width: 0; transition: width .08s linear; }
-  #micFill { background: var(--agent); } #aiFill { background: var(--ai); }
-  .tag { font-size: 12px; color: var(--muted); }
-  #micMuted { color: var(--warn); visibility: hidden; }
-  #transcript { min-height: 260px; max-height: 50vh; overflow-y: auto; display: grid; gap: 8px; align-content: start; }
-  .turn { display: grid; grid-template-columns: 64px 1fr; gap: 10px; }
-  .who { font-size: 12px; font-weight: 600; padding-top: 2px; }
-  .turn.ai .who { color: var(--ai); } .turn.agent .who { color: var(--agent); }
-  .turn.sys .who, .turn.sys .text { color: var(--muted); font-size: 13px; }
-  .turn.err .who, .turn.err .text { color: var(--err); font-size: 13px; }
-  .empty { color: var(--muted); }
-</style>
+<link rel="stylesheet" href="/test/static/test_console.css">
 </head>
 <body>
 <main>
@@ -49,6 +14,8 @@
   </header>
 
   <section class="panel controls">
+    <input id="propertyName" placeholder="Property, e.g. シティハウス東京新橋" value="シティハウス東京新橋">
+    <input id="room" placeholder="Room, e.g. 712" value="712">
     <button id="start">Start</button>
     <button id="stop" disabled>Stop</button>
     <div id="details"></div>
@@ -62,89 +29,10 @@
   </section>
 
   <section class="panel">
-    <div id="transcript"><div class="empty">Press Start, then talk to the AI through your Mac's microphone.</div></div>
+    <div id="transcript"><div class="empty">Enter the property, press Start, then play the agent: answer the AI through your Mac's microphone.</div></div>
   </section>
 </main>
-
-<script>
-const $ = (id) => document.getElementById(id);
-let ws, state = "offline", lastTurn = null;
-
-function setState(msg) {
-  state = msg.state;
-  const badge = $("status");
-  badge.textContent = state;
-  badge.className = "badge " + state;
-  $("start").disabled = state !== "idle";
-  $("stop").disabled = !(state === "running" || state === "connecting");
-  if (state === "running") {
-    $("details").innerHTML =
-      `${msg.model} · voice ${msg.voice}` +
-      (msg.delegate_model ? ` · delegate ${msg.delegate_model}${msg.web_search ? " + web search" : ""}` : "") +
-      `<br>${msg.input_device} → ${msg.output_device} · ${msg.echo_mode}`;
-  } else if (state !== "connecting") {
-    $("details").textContent = "";
-    setLevels({ mic: 0, ai: 0, mic_muted: false });
-  }
-}
-
-function addTurn(kind, label, text) {
-  const box = $("transcript");
-  box.querySelector(".empty")?.remove();
-  const row = document.createElement("div");
-  row.className = "turn " + kind;
-  row.innerHTML = `<div class="who"></div><div class="text"></div>`;
-  row.querySelector(".who").textContent = label;
-  row.querySelector(".text").textContent = text;
-  box.appendChild(row);
-  box.scrollTop = box.scrollHeight;
-  return row;
-}
-
-function addTranscript(speaker, text) {
-  // Deltas from the same speaker extend the current line; a new speaker starts a new line.
-  if (lastTurn && lastTurn.dataset.speaker === speaker) {
-    lastTurn.querySelector(".text").textContent += text;
-    $("transcript").scrollTop = $("transcript").scrollHeight;
-  } else {
-    lastTurn = addTurn(speaker, speaker === "ai" ? "AI" : "Agent", text);
-    lastTurn.dataset.speaker = speaker;
-  }
-}
-
-function setLevels(msg) {
-  const pct = (v) => Math.min(100, Math.sqrt(v) * 250) + "%"; // sqrt so quiet speech is visible
-  $("micFill").style.width = pct(msg.mic);
-  $("aiFill").style.width = pct(msg.ai);
-  $("micMuted").style.visibility = msg.mic_muted ? "visible" : "hidden";
-}
-
-function connect() {
-  ws = new WebSocket(`ws://${location.host}/test/ws`);
-  ws.onmessage = (e) => {
-    const msg = JSON.parse(e.data);
-    if (msg.type === "state") {
-      if (msg.state === "connecting") { lastTurn = null; addTurn("sys", "system", "Connecting to OpenAI Live…"); }
-      if (msg.state === "running") addTurn("sys", "system", "Connected. The AI will open the call.");
-      if (msg.state === "idle" && (state === "running" || state === "connecting")) addTurn("sys", "system", "Stopped.");
-      setState(msg);
-      if (msg.state !== "running") lastTurn = null;
-    }
-    else if (msg.type === "transcript") addTranscript(msg.speaker, msg.text);
-    else if (msg.type === "level") setLevels(msg);
-    else if (msg.type === "info") { lastTurn = null; addTurn("sys", "info", msg.message); }
-    else if (msg.type === "error") { lastTurn = null; addTurn("err", "error", msg.message); }
-  };
-  ws.onclose = () => { setState({ state: "offline" }); setTimeout(connect, 1500); };
-}
-
-async function post(path) {
-  const res = await fetch(path, { method: "POST" });
-  if (!res.ok) addTurn("err", "error", (await res.json()).detail || res.statusText);
-}
-$("start").onclick = () => post("/test/start");
-$("stop").onclick = () => post("/test/stop");
-connect();
-</script>
+<script src="/test/static/test_console_view.js"></script>
+<script src="/test/static/test_console_app.js"></script>
 </body>
 </html>

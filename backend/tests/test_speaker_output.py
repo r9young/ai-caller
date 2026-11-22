@@ -1,4 +1,4 @@
-"""Audio I/O logic tested by calling the stream callbacks directly (no hardware)."""
+"""Speaker output + level, tested by calling the stream callback directly (no hardware)."""
 
 import struct
 
@@ -67,24 +67,6 @@ def test_speaker_is_active_with_tail() -> None:
     assert not speaker.is_active(tail_ms=300)
 
 
-def test_mic_passes_chunks_through() -> None:
-    got: list[bytes] = []
-    mic = MicInput(MIC, got.append)
-    mic._callback(pcm(5, 6), 2, None, None)
-    assert got == [pcm(5, 6)]
-
-
-def test_mic_explicit_mute_sends_silence() -> None:
-    got: list[bytes] = []
-    mic = MicInput(MIC, got.append)
-    mic.mute()
-    mic._callback(pcm(5, 6), 2, None, None)
-    mic.unmute()
-    mic._callback(pcm(7, 8), 2, None, None)
-    assert got == [pcm(0, 0), pcm(7, 8)]
-    assert mic.chunks_muted == 1
-
-
 def test_half_duplex_mutes_mic_while_speaker_active() -> None:
     clock = FakeClock()
     speaker = SpeakerOutput(SPK, clock=clock)
@@ -99,10 +81,6 @@ def test_half_duplex_mutes_mic_while_speaker_active() -> None:
     clock.t += 0.5
     mic._callback(pcm(9, 9), 2, None, None)  # after tail -> live
     assert got == [pcm(0, 0), pcm(0, 0), pcm(9, 9)]
-
-
-def test_full_duplex_never_mutes() -> None:
-    assert mic_gate("full_duplex", SpeakerOutput(PHONES)) is None
 
 
 def test_looks_like_speakers() -> None:

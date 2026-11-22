@@ -3,7 +3,7 @@ from typing import Any
 import pytest
 
 from app.audio import devices
-from app.audio.devices import DeviceSelectionError, resolve_device, select_devices
+from app.audio.device_select import DeviceSelectionError, resolve_device, select_devices
 from app.config import Settings
 
 

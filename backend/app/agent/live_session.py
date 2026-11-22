@@ -1,125 +1,25 @@
-"""Wraps an OpenAI Live session (`gpt-live-*`), optionally delegating to a Responses model.
+"""The connection to OpenAI Live. The rest of the app never touches the SDK directly.
 
-The Live model is the voice: it listens, speaks, and handles turn-taking. When a task
-needs more thought (or tools such as web search) it delegates to a Responses model
-("delegated model") that the Live session manages on the server.
-
-The rest of the app never touches the OpenAI SDK directly. It talks to `LiveVoiceSession`:
 - `send_audio(pcm)`        mic audio in (PCM16 / mono / 24 kHz)
 - `say(text)`              give the Live model something to tell the agent now
 - `add_instructions(text)` private developer instructions during the call
-- `events()`               simplified events out: AI audio, transcripts, errors, close
+- `events()`               our simplified events out (see live_events.py)
 
 How Live behaves (learned from testing gpt-live-1.1):
 - Input audio must stream continuously, like an open phone line; send silence when there
   is nothing to send. With no input the model never speaks.
 - Output audio also streams continuously (100 ms chunks); silence when the AI is quiet.
-
-`translate` maps SDK events to our own small event types, so SDK changes stay in this
-file and the logic can be tested without a network.
 """
 
 import base64
 import contextlib
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
 from typing import Any
 
 from openai import AsyncOpenAI
 
-from app.audio.pcm import SAMPLE_RATE
-
-
-# --- Events delivered to the rest of the app --------------------------------------------
-@dataclass(frozen=True)
-class AiAudio:
-    pcm: bytes
-
-
-@dataclass(frozen=True)
-class AiTranscriptDelta:
-    """Part of what the AI is saying."""
-
-    text: str
-
-
-@dataclass(frozen=True)
-class AgentTranscriptDelta:
-    """Part of what the human agent said (speech-to-text of the mic audio)."""
-
-    text: str
-
-
-@dataclass(frozen=True)
-class SessionInfo:
-    message: str
-
-
-@dataclass(frozen=True)
-class SessionError:
-    message: str
-
-
-@dataclass(frozen=True)
-class SessionClosed:
-    reason: str
-
-
-VoiceEvent = (
-    AiAudio | AiTranscriptDelta | AgentTranscriptDelta | SessionInfo | SessionError | SessionClosed
-)
-
-
-def translate(event: Any) -> VoiceEvent | None:
-    """Map one SDK server event to our event type (None = not interesting)."""
-    kind = getattr(event, "type", None)
-    if kind == "session.output_audio.delta":
-        return AiAudio(base64.b64decode(event.delta))
-    if kind == "session.output_transcript.delta":
-        return AiTranscriptDelta(event.delta)
-    if kind == "session.input_transcript.delta":
-        return AgentTranscriptDelta(event.delta)
-    if kind == "error":
-        return SessionError(f"{event.error.code}: {event.error.message}")
-    if kind == "info":
-        return SessionInfo(f"{event.code}: {event.message}")
-    if kind == "session.closed":
-        return SessionClosed(event.reason)
-    return None
-
-
-# --- Session ----------------------------------------------------------------------------
-@dataclass(frozen=True)
-class LiveConfig:
-    api_key: str
-    instructions: str
-    model: str = "gpt-live-1.1"
-    voice: str = "shida"
-    delegate_model: str | None = "gpt-6-luna"  # None = no delegated model
-    delegate_reasoning: str = "medium"
-    delegate_web_search: bool = True
-
-
-def build_session_config(config: LiveConfig) -> dict[str, Any]:
-    """The `session.start` payload."""
-    session: dict[str, Any] = {
-        "model": config.model,
-        "instructions": config.instructions,
-        "audio": {
-            "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},  # matches app.audio
-            "output": {"voice": config.voice},
-        },
-    }
-    if config.delegate_model:
-        session["delegation"] = {
-            "type": "responses",
-            "responses": {
-                "model": config.delegate_model,
-                "reasoning": {"effort": config.delegate_reasoning},
-                "tools": [{"type": "web_search"}] if config.delegate_web_search else [],
-            },
-        }
-    return session
+from app.agent.live_config import LiveConfig, build_session_config
+from app.agent.live_events import VoiceEvent, translate
 
 
 class LiveSessionError(RuntimeError):
