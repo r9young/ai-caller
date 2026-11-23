@@ -10,13 +10,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel, Field
 
-from app.agent.questions import Property
+from app.api.call_start import StartRequest, start_call
 from app.api.console_state import console
-from app.calling import zoom_dial
-from app.calling.phone_number import BadNumber
-from app.listings.listing_store import ListingStore
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 ASSETS = {
@@ -28,17 +24,11 @@ ASSETS = {
     "test_console_operator.js",
     "test_console_history.js",
     "test_console_followups.js",
+    "test_console_status.js",
     "test_console_app.js",
 }
 
 router = APIRouter(prefix="/test", tags=["test console"])
-
-
-class StartRequest(BaseModel):
-    property_name: str = Field(default="", max_length=100)
-    room: str = Field(default="", max_length=20)
-    listing_code: str = Field(default="", max_length=40)
-    dial_number: str = Field(default="", max_length=30)  # set: Zoom dials, AI waits for answer
 
 
 NO_CACHE = {"Cache-Control": "no-store"}  # always the latest page and scripts
@@ -60,24 +50,7 @@ def asset(name: str) -> FileResponse:
 
 @router.post("/start")
 async def start(body: StartRequest, request: Request) -> dict[str, str]:
-    if console.running:
-        raise HTTPException(409, "A conversation is already running.")
-    settings = request.app.state.settings
-    if body.listing_code:
-        listing = ListingStore(settings.listings_dir).load(body.listing_code)
-        if listing is None:
-            raise HTTPException(404, "No saved listing with that code.")
-        prop = Property.from_listing(listing)
-    elif body.property_name.strip():
-        prop = Property(name=body.property_name.strip(), room=body.room.strip())
-    else:
-        raise HTTPException(422, "Choose a saved property or enter a property name.")
-    if body.dial_number:
-        try:
-            zoom_dial.dial(body.dial_number)
-        except BadNumber as e:
-            raise HTTPException(422, str(e)) from e
-    console.start(settings, prop, wait_for_answer=bool(body.dial_number))
+    start_call(request.app.state.settings, body)
     return {"status": "starting"}
 
 
@@ -90,7 +63,7 @@ async def stop() -> dict[str, str]:
 @router.websocket("/ws")
 async def events(ws: WebSocket) -> None:
     await ws.accept()
-    console.clients.add(ws)
+    unsubscribe = console.bus.subscribe(ws.send_json)
     await ws.send_json(console.state)
     try:
         while True:
@@ -98,4 +71,4 @@ async def events(ws: WebSocket) -> None:
     except WebSocketDisconnect:
         pass
     finally:
-        console.clients.discard(ws)
+        unsubscribe()

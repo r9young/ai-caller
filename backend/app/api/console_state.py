@@ -5,12 +5,11 @@ import contextlib
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from fastapi import WebSocket
-
 from app.agent.call_router import CallRouter
 from app.agent.conversation import VoiceConversation
 from app.agent.questions import Property
 from app.config import Settings
+from app.events.event_bus import EventBus
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
 # Builds the conversation coroutine; replaceable in tests.
@@ -29,7 +28,8 @@ def default_run(
 
 class Console:
     def __init__(self) -> None:
-        self.clients: set[WebSocket] = set()
+        self.bus = EventBus()  # the test page and WS /ws subscribe here
+        self.status: dict[str, Any] | None = None  # latest provisional status of the call
         self.task: asyncio.Task[None] | None = None
         self.state: dict[str, Any] = {"type": "state", "state": "idle"}
         self.run_factory: RunFactory = default_run
@@ -42,11 +42,11 @@ class Console:
     async def broadcast(self, message: dict[str, Any]) -> None:
         if message.get("type") == "state":
             self.state = message
-        for ws in list(self.clients):
-            try:
-                await ws.send_json(message)
-            except Exception:
-                self.clients.discard(ws)
+            if message["state"] == "connecting":
+                self.status = None
+        elif message.get("type") == "status":
+            self.status = message["status"]
+        await self.bus.publish(message)
 
     async def _run(self, settings: Settings, prop: Property, wait_for_answer: bool) -> None:
         try:

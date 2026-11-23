@@ -11,7 +11,7 @@ call to sessions/<folder>/ (see call_recording.py), and reports through `emit(me
 
 import asyncio
 
-from app.agent.after_call import report_after_call
+from app.agent.after_call import finish_call
 from app.agent.answer_wait import CallSignals, open_call
 from app.agent.call_audio import call_audio
 from app.agent.call_details import call_details
@@ -25,12 +25,11 @@ from app.agent.live_session import LiveVoiceSession
 from app.agent.mic_feed import MicFeed
 from app.agent.questions import Property
 from app.agent.run_together import run_until_first_done
+from app.agent.status_loop import live_status
 from app.audio.device_select import select_devices
 from app.audio.devices import AudioDevice
 from app.booklet.booklet_store import load_booklet
 from app.config import Settings
-
-_REPORT_TASKS: set[asyncio.Task] = set()  # keep running report tasks referenced
 
 
 class VoiceConversation:
@@ -62,12 +61,7 @@ class VoiceConversation:
         try:
             await self._converse(recording.wrap(self._emit), recording, mic_dev, out_dev)
         finally:
-            folder = recording.close()
-            await self._emit({"type": "info", "message": f"Call saved: sessions/{folder.name}"})
-            # In the background, so Stop returns at once; the report arrives later.
-            task = asyncio.create_task(report_after_call(self._settings, folder, self._emit))
-            _REPORT_TASKS.add(task)
-            task.add_done_callback(_REPORT_TASKS.discard)
+            await finish_call(self._settings, recording.close(), self._emit)
 
     async def _converse(
         self, emit: Emit, recording: CallRecording, mic_dev: AudioDevice, out_dev: AudioDevice
@@ -95,5 +89,12 @@ class VoiceConversation:
                     ),
                     open_call(live, self._opening, signals, self._wait_for_answer),
                     end_after_closing(signals),  # finishing this ends the call
+                    live_status(
+                        recording.transcript,
+                        emit,
+                        self._prop.spoken(),
+                        self._settings.openai_report_model,
+                        self._openai,
+                    ),
                 )
                 await emit({"type": "info", "message": "The AI ended the call. Hang up in Zoom."})

@@ -3,7 +3,7 @@ let state = "offline";
 
 function onMessage(msg) {
   if (msg.type === "state") {
-    if (msg.state === "connecting") addTurn("sys", "system", "Connecting to OpenAI Live…");
+    if (msg.state === "connecting") { addTurn("sys", "system", "Connecting to OpenAI Live…"); clearStatus(); }
     if (msg.state === "running") addTurn("sys", "system", "Connected. The AI will open the call.");
     if (msg.state === "idle" && (state === "running" || state === "connecting")) {
       addTurn("sys", "system", "Stopped.");
@@ -17,6 +17,7 @@ function onMessage(msg) {
   else if (msg.type === "error") addTurn("err", "error", msg.message);
   else if (msg.type === "report") { showReport(msg.report, msg.folder); loadPastCalls(); }
   else if (msg.type === "mode") showMode(msg);
+  else if (msg.type === "status") showStatus(msg.status);
 }
 
 function connect() {
