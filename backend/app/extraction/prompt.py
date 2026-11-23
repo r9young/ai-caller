@@ -37,6 +37,8 @@ Rules (most important first):
 - agent_messages: everything the agent GAVE to pass on to the client (their name, phone
   number, email, documents needed, a message). value = exactly as given (fix obvious
   speech-to-text splitting of digits only if the AI's confirmation shows the digits).
+- operator_questions: the client's typed private instructions (CLIENT lines starting with
+  "[instruction]"), as written. They were never heard by the agent.
 - follow_up_required: true if anything is unknown, any question needs a call back, or a
   viewing was offered. follow_up_reasons: short English reasons.
 - Write note, follow_up_reasons and summary in English; keep quotes in Japanese.

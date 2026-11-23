@@ -1,40 +1,51 @@
-// Test console: operator controls. "Jump in" = you talk to the agent, the AI listens.
-// While jumped in, hold "Ask AI" (or the Option key) to ask the AI privately.
-let takenOver = false, asking = false;
+// Test console: operator controls during a call.
+// Pause AI / private instruction: always. Jump in / Ask AI (hold or ⌥ Option): need headphones.
+let takenOver = false, asking = false, paused = false;
 
 function showOperator(msg) {
-  const ready = msg.state === "running" && msg.operator;
-  $("operatorPanel").hidden = !ready;
-  if (ready) {
-    const talk = msg.operator.can_talk;
-    $("takeover").disabled = !talk;
-    $("operatorStatus").textContent = `listening on: ${msg.operator.headset}` +
-      (talk ? ` · your mic: ${msg.operator.mic}` : " · connect headphones to jump in (no echo)");
-  }
-  if (msg.state !== "running") showMode({ takeover: false, asking: false });
+  const running = msg.state === "running";
+  $("operatorPanel").hidden = !running;
+  if (!running) return showMode({ takeover: false, asking: false, paused: false });
+  const op = msg.operator, talk = !!(op && op.can_talk);
+  $("takeover").disabled = !talk;
+  $("operatorStatus").textContent = !op ? "jump in: not set up (start via zoom-bridge backend)"
+    : talk ? `listening on: ${op.headset} · your mic: ${op.mic}`
+    : `listening on: ${op.headset} · connect headphones to jump in (no echo)`;
 }
 
 function showMode(m) {
-  takenOver = m.takeover; asking = m.asking;
+  takenOver = m.takeover; asking = m.asking; paused = !!m.paused;
   $("takeover").textContent = takenOver ? "Hand back to AI" : "Jump in";
   $("takeover").classList.toggle("active", takenOver);
   $("ask").disabled = !takenOver;
   $("ask").classList.toggle("active", asking);
+  $("pause").textContent = paused ? "Resume AI" : "Pause AI";
+  $("pause").classList.toggle("active", paused);
+  $("pause").disabled = takenOver;
 }
 
-async function control(path, on) {
+async function control(path, body, update = true) {
   const res = await fetch(path, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   const data = await res.json();
   if (!res.ok) return addTurn("err", "operator", data.detail || "Failed.");
-  showMode(data);
+  if (update) showMode(data);
 }
 
-$("takeover").onclick = () => control("/test/takeover", !takenOver);
+$("takeover").onclick = () => control("/test/takeover", { on: !takenOver });
+$("pause").onclick = () => control("/test/pause", { on: !paused });
+const sendInstruction = () => {
+  const text = $("instruction").value.trim();
+  if (!text) return;
+  control("/test/instruction", { text }, false);
+  $("instruction").value = "";
+};
+$("sendInstruction").onclick = sendInstruction;
+$("instruction").onkeydown = (e) => { if (e.key === "Enter") sendInstruction(); };
 
-const askStart = () => { if (takenOver && !asking) control("/test/ask", true); };
-const askEnd = () => { if (asking) control("/test/ask", false); };
+const askStart = () => { if (takenOver && !asking) control("/test/ask", { on: true }); };
+const askEnd = () => { if (asking) control("/test/ask", { on: false }); };
 $("ask").onmousedown = askStart;
 $("ask").onmouseup = askEnd;
 $("ask").onmouseleave = askEnd;

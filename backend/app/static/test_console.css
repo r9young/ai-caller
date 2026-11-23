@@ -57,3 +57,18 @@ select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid
 #ask { background: #6b4fbf; color: white; }
 #ask.active { background: #9b7bff; }
 .turn.operator .who { color: #f0b35a; }
+#pause { background: #3a3f4a; color: var(--text); } #pause.active { background: #f0b35a; color: #15171c; }
+#sendInstruction { background: #3a3f4a; color: var(--text); }
+.panel h2 { font-size: 16px; margin: 0 0 10px; }
+.call-row { display: grid; grid-template-columns: 130px 1fr 260px 70px; gap: 10px; padding: 6px 4px;
+            cursor: pointer; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text); }
+.call-row:hover { background: var(--line); }
+#pastAudio { width: 100%; margin: 10px 0; }
+#pastTranscript { font-size: 13px; line-height: 1.7; color: var(--muted); max-height: 45vh; overflow-y: auto; }
+.tl.hl { background: #5a4a10; color: #ffe08a; border-left: 3px solid var(--warn); padding-left: 6px; font-weight: 600; }
+.followups { border: 1px solid var(--warn); background: #3a2f17; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.followups h3 { margin: 0 0 8px; font-size: 15px; color: var(--warn); }
+.fq { padding: 8px 0; border-top: 1px solid #5a4a25; display: grid; gap: 6px; }
+.fq .when { color: var(--warn); cursor: pointer; text-decoration: underline; margin-right: 6px; }
+.fq input { padding: 5px 8px; } .fq button { padding: 5px 12px; background: #3a3f4a; color: var(--text); }
+.badge-open { background: var(--warn); color: #15171c; border-radius: 999px; padding: 1px 8px; font-size: 12px; }

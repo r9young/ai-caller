@@ -88,7 +88,7 @@ async def handle_live(
         elif isinstance(event, AiTranscriptDelta):
             if signals:
                 signals.ai_text(event.text)
-            private = router is not None and router.takeover  # after Jump in: only to the operator
+            private = router is not None and router.ai_private  # jumped in / paused
             speaker = "ai_private" if private else "ai"
             await emit({"type": "transcript", "speaker": speaker, "text": event.text})
         elif isinstance(event, AgentTranscriptDelta):

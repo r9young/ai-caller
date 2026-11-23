@@ -23,6 +23,8 @@ class CallRouter:
         self.enabled = False  # True once operator mic + headset are running
         self.takeover = False
         self.asking = False
+        self.paused = False  # AI holds back (operator_actions.set_paused)
+        self.instructions: list[str] = []  # typed private instructions sent this call
         self.live: LiveVoiceSession | None = None
         self.clear_call_output = lambda: None  # set by the call: drops queued AI audio
         self.emit = None  # set by the call: tells the page + transcript about mode changes
@@ -32,7 +34,12 @@ class CallRouter:
     # --- routing decisions (used by the audio loops) ---
     @property
     def ai_to_call(self) -> bool:
-        return not self.takeover
+        return not (self.takeover or self.paused)
+
+    @property
+    def ai_private(self) -> bool:
+        """The AI's words don't reach the agent right now (jumped in or paused)."""
+        return not self.ai_to_call
 
     @property
     def operator_to_call(self) -> bool:
@@ -76,9 +83,12 @@ class CallRouter:
             await self._tell(ask_message(self.client_name))
         await self._announce("Private question to the AI…" if on else "Back to the call.")
 
+    def mode(self) -> dict:
+        return {"takeover": self.takeover, "asking": self.asking, "paused": self.paused}
+
     async def _announce(self, note: str) -> None:
         if self.emit:
-            await self.emit({"type": "mode", "takeover": self.takeover, "asking": self.asking})
+            await self.emit({"type": "mode", **self.mode()})
             await self.emit({"type": "info", "message": note})
 
     async def _tell(self, text: str) -> None:
