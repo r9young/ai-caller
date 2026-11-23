@@ -24,6 +24,7 @@ ASSETS = {
     "test_console_view.js",
     "test_console_listing.js",
     "test_console_dial.js",
+    "test_console_report.js",
     "test_console_app.js",
 }
 

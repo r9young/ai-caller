@@ -14,6 +14,7 @@ function onMessage(msg) {
   else if (msg.type === "level") showLevels(msg);
   else if (msg.type === "info") addTurn("sys", "info", msg.message);
   else if (msg.type === "error") addTurn("err", "error", msg.message);
+  else if (msg.type === "report") showReport(msg.report, msg.folder);
 }
 
 function connect() {

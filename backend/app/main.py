@@ -40,4 +40,4 @@ if __name__ == "__main__":
     import uvicorn
 
     s = get_settings()
-    uvicorn.run("app.main:app", host=s.host, port=s.port, reload=True)
+    uvicorn.run("app.main:app", host=s.host, port=s.port, reload=s.server_reload)

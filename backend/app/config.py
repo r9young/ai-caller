@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     openai_delegate_model: str | None = "gpt-6-luna"  # empty = no delegated model
     openai_delegate_reasoning: str = "medium"
     openai_delegate_web_search: bool = True
+    openai_report_model: str = "gpt-6-luna"  # reads the transcript after the call
 
     # Audio devices (name or index as shown by `audio/devices.py`; None = system default)
     audio_input_device: str | None = None
@@ -43,6 +44,7 @@ class Settings(BaseSettings):
     # HTTP server
     host: str = "127.0.0.1"
     port: int = 8000
+    server_reload: bool = False  # auto-restart on code changes; never during real calls
     cors_origins: list[str] = ["http://localhost:5173"]
 
 
