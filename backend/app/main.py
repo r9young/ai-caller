@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes_listings import router as listings_router
 from app.api.test_console import router as test_console_router
 from app.config import Settings, get_settings
 
@@ -21,6 +22,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(test_console_router)
+    app.include_router(listings_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

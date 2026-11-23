@@ -8,6 +8,7 @@ The instructions are in English (models follow English rules most reliably); eve
 the AI *says* is Japanese.
 """
 
+from app.agent.property_facts import build_property_facts
 from app.agent.questions import QUESTIONS, Property, Question
 from app.agent.turn_taking import TURN_TAKING
 from app.agent.voice_style import VOICE_STYLE
@@ -27,11 +28,13 @@ def _question_list(questions: tuple[Question, ...]) -> str:
 
 
 def build_instructions(prop: Property, questions: tuple[Question, ...] = QUESTIONS) -> str:
+    facts = build_property_facts(prop.listing) if prop.listing else ""
     return f"""\
 # Role
 You are an AI assistant making a phone call to a Japanese real estate agent, on behalf of a
 client, to check the status of one rental property: {prop.spoken()}.
 
+{facts}
 # Language and style
 - Speak only natural, polite business Japanese (敬語), as a courteous caller would.
 - Keep every turn short: one or two sentences. Ask one thing at a time.
@@ -46,8 +49,10 @@ client, to check the status of one rental property: {prop.spoken()}.
 2. Then ask these questions, in this order, one per turn:
 {_question_list(questions)}
    When you ask question 1, name the property: 「{prop.spoken()}は、まだ募集中でしょうか。」
-3. If the agent has already answered a question (even in passing), do not ask it again.
-   Example: 「申込みが入っています」 answers question 2.
+3. If the agent has already answered a question (even in passing, or while you were
+   answering their questions), do not ask it again. Before each question, check the
+   conversation so far. Examples: 「まだ募集中です」 answers question 1;
+   「申込みが入っています」 answers question 2.
 4. When all questions are answered or resolved, close the call with:
    「{CLOSING}」
 

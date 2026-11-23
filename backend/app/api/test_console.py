@@ -14,16 +14,23 @@ from pydantic import BaseModel, Field
 
 from app.agent.questions import Property
 from app.api.console_state import console
+from app.listings.listing_store import ListingStore
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-ASSETS = {"test_console.css", "test_console_view.js", "test_console_app.js"}
+ASSETS = {
+    "test_console.css",
+    "test_console_view.js",
+    "test_console_listing.js",
+    "test_console_app.js",
+}
 
 router = APIRouter(prefix="/test", tags=["test console"])
 
 
 class StartRequest(BaseModel):
-    property_name: str = Field(min_length=1, max_length=100)
+    property_name: str = Field(default="", max_length=100)
     room: str = Field(default="", max_length=20)
+    listing_code: str = Field(default="", max_length=40)
 
 
 @router.get("", response_class=HTMLResponse, include_in_schema=False)
@@ -42,8 +49,17 @@ def asset(name: str) -> FileResponse:
 async def start(body: StartRequest, request: Request) -> dict[str, str]:
     if console.running:
         raise HTTPException(409, "A conversation is already running.")
-    prop = Property(name=body.property_name.strip(), room=body.room.strip())
-    console.start(request.app.state.settings, prop)
+    settings = request.app.state.settings
+    if body.listing_code:
+        listing = ListingStore(settings.listings_dir).load(body.listing_code)
+        if listing is None:
+            raise HTTPException(404, "No saved listing with that code.")
+        prop = Property.from_listing(listing)
+    elif body.property_name.strip():
+        prop = Property(name=body.property_name.strip(), room=body.room.strip())
+    else:
+        raise HTTPException(422, "Choose a saved property or enter a property name.")
+    console.start(settings, prop)
     return {"status": "starting"}
 
 

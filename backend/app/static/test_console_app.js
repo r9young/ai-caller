@@ -39,9 +39,11 @@ async function post(path, body) {
 }
 
 $("start").onclick = () =>
-  post("/test/start", {
-    property_name: $("propertyName").value.trim(),
-    room: $("room").value.trim(),
-  });
+  post(
+    "/test/start",
+    currentListingCode
+      ? { listing_code: currentListingCode }
+      : { property_name: $("propertyName").value.trim(), room: $("room").value.trim() },
+  );
 $("stop").onclick = () => post("/test/stop");
 connect();

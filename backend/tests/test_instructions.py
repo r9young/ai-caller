@@ -56,3 +56,20 @@ def test_instructions_include_turn_taking_rules() -> None:
 
 def test_instructions_ask_for_a_slow_pace() -> None:
     assert "Speak slowly, calmly and clearly" in build_instructions(PROP)
+
+
+def test_listing_facts_are_in_the_instructions() -> None:
+    from app.listings.listing import Agency, Listing
+
+    listing = Listing(
+        code="1",
+        name="ハイツ",
+        room="305",
+        layout="1LDK",
+        rent_yen=125000,
+        agency=Agency(name="テスト不動産", phone="03-1234-5678"),
+    )
+    text = build_instructions(Property.from_listing(listing))
+    for must in ["# Property facts", "間取り: 1LDK", "賃料: 12.5万円", "SUUMOで拝見しました"]:
+        assert must in text, must
+    assert "03-1234-5678" not in text  # the AI doesn't need the agency's number
