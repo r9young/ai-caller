@@ -86,3 +86,21 @@ def test_opening_mentions_suumo_for_suumo_listings() -> None:
 
 def test_clarity_rules() -> None:
     assert "もう一度" in build_instructions(PROP)
+
+
+def test_message_taking_and_ending_rules() -> None:
+    from app.booklet.booklet import Booklet
+
+    text = build_instructions(PROP, Booklet(client_name="橋本"))
+    assert "wants to GIVE you something" in text
+    assert "橋本に申し伝えます" in text
+    assert "最後に一点だけ" in text
+
+
+def test_unclear_questions_are_deferred_and_closing_ends() -> None:
+    from app.booklet.booklet import Booklet
+
+    text = build_instructions(PROP, Booklet(client_name="橋本"))
+    assert "ask to repeat ONCE" in text
+    assert "橋本から改めてお電話でご回答いたします" in text
+    assert "say NOTHING more" in text

@@ -28,6 +28,7 @@ def report_dict(avail_quote: str | None) -> dict:
         "foreign_applicants": answer("not_asked", None) | {"source": "none"},
         "viewing": {"agent_offered": False, "proposed_times": []},
         "agent_questions": [],
+        "agent_messages": [],
         "operator_questions": [],
         "follow_up_required": False,
         "follow_up_reasons": [],

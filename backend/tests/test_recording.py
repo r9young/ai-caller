@@ -104,3 +104,35 @@ def test_late_speech_to_text_joins_the_right_turn() -> None:
         ("ai", "パークアクシス…ですか。"),
         ("agent", "はい、募集中です"),
     ]
+
+
+def test_network_announcements_are_recognised() -> None:
+    from app.agent.network_messages import is_network_message
+
+    assert is_network_message("ご利用方法を確認の上おかけ直しください")
+    assert is_network_message("おかけになった電話は、電波の届かない場所に…")
+    assert not is_network_message("はい、ユウキ・ホームでございます")
+
+
+def test_call_ends_after_the_closing_line() -> None:
+    import time as _time
+
+    from app.agent import call_end
+    from app.agent.answer_wait import CallSignals
+    from app.agent.instructions import CLOSING
+
+    assert call_end.CLOSING_MARK in CLOSING
+    signals = CallSignals()
+    signals.ai_text("お忙しいところ失礼いたします。")  # opening: must NOT end the call
+    signals.last_ai_voice = _time.monotonic() - 5
+    call_end.AFTER_CLOSING_QUIET_S = 0.1
+
+    async def run() -> bool:
+        task = asyncio.create_task(call_end.end_after_closing(signals))
+        await asyncio.sleep(0.5)
+        still_running = not task.done()
+        signals.ai_text(CLOSING)
+        await asyncio.wait_for(task, 2)
+        return still_running
+
+    assert asyncio.run(run()) is True

@@ -68,13 +68,17 @@ async def handle_live(
             # Live streams silence between turns; only play real sound so the
             # half-duplex mic gate can see when the AI is really talking.
             if not is_silent(event.pcm):
+                if signals:
+                    signals.ai_voice()
                 speaker.write(event.pcm)
                 ai_level["ai"] = max(ai_level["ai"], level(event.pcm))
         elif isinstance(event, AiTranscriptDelta):
+            if signals:
+                signals.ai_text(event.text)
             await emit({"type": "transcript", "speaker": "ai", "text": event.text})
         elif isinstance(event, AgentTranscriptDelta):
             if signals:
-                signals.agent_text()
+                signals.agent_text(event.text)
             await emit({"type": "transcript", "speaker": "agent", "text": event.text})
         elif isinstance(event, SessionInfo):
             await emit({"type": "info", "message": event.message})

@@ -13,6 +13,7 @@ import asyncio
 
 from app.agent.after_call import report_after_call
 from app.agent.answer_wait import CallSignals, open_call
+from app.agent.call_end import end_after_closing
 from app.agent.call_recording import CallRecording
 from app.agent.conversation_loops import Emit, handle_live, send_levels, send_mic
 from app.agent.instructions import build_instructions, build_opening
@@ -93,4 +94,8 @@ class VoiceConversation:
                             live, speaker, emit, ai_level, recording.audio.write_ai, signals
                         ),
                         open_call(live, self._opening, signals, self._wait_for_answer),
+                        end_after_closing(signals),  # finishing this ends the call
+                    )
+                    await emit(
+                        {"type": "info", "message": "The AI ended the call. Hang up in Zoom."}
                     )
