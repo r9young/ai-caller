@@ -7,8 +7,10 @@ from app.api.routes_calls import router as calls_router
 from app.api.routes_followups import router as followups_router
 from app.api.routes_listings import router as listings_router
 from app.api.routes_operator import router as operator_router
+from app.api.routes_session import router as session_router
 from app.api.routes_sessions import router as sessions_router
 from app.api.test_console import router as test_console_router
+from app.api.websocket import router as ws_router
 from app.config import Settings, get_settings
 
 
@@ -31,6 +33,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(operator_router)
     app.include_router(sessions_router)
     app.include_router(followups_router)
+    app.include_router(session_router)
+    app.include_router(ws_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

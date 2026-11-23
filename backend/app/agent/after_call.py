@@ -19,3 +19,14 @@ async def report_after_call(settings: Settings, folder: Path, emit: Emit) -> Non
         await emit({"type": "error", "message": f"Report failed: {type(e).__name__}: {e}"})
         return
     await emit({"type": "report", "folder": folder.name, "report": report.model_dump(mode="json")})
+
+
+_REPORT_TASKS: set[asyncio.Task] = set()  # keep running report tasks referenced
+
+
+async def finish_call(settings: Settings, folder: Path, emit: Emit) -> None:
+    """Announce the saved call, then write the report in the background (Stop returns now)."""
+    await emit({"type": "info", "message": f"Call saved: sessions/{folder.name}"})
+    task = asyncio.create_task(report_after_call(settings, folder, emit))
+    _REPORT_TASKS.add(task)
+    task.add_done_callback(_REPORT_TASKS.discard)
