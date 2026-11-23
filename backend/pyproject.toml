@@ -9,6 +9,7 @@ dependencies = [
     "numpy>=2.5.5",
     "openai>=3.57",
     "pydantic-settings>=2.6",
+    "pyyaml>=6.0.3",
     "sounddevice>=0.5.6",
     "uvicorn[standard]>=0.30",
 ]
@@ -29,7 +30,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
-allowed-confusables = ["？", "（", "）", "：", "／"]  # Japanese punctuation is intended
+allowed-confusables = ["？", "（", "）", "：", "／", "〇"]  # Japanese punctuation is intended
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

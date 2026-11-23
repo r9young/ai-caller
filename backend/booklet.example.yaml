@@ -1,0 +1,35 @@
+# Answer booklet: what the AI may tell agents about the client.
+# Copy to data/booklet.yaml (git-ignored) and fill in. The values below are made up.
+#
+# share:   the AI may say `answer` when asked
+# general: the AI only says the `general` text (vaguer)
+# never:   operator-only; NOT sent to the AI
+
+client_name: ""   # e.g. 山田  -> 「山田様の代理のAIアシスタントです」. Empty = no name.
+
+items:
+  - topic: 国籍 (nationality)
+    answer: 〇〇国籍です
+  - topic: 在留資格 (visa)
+    answer: 就労ビザで、残り2年あります
+  - topic: 日本語 (Japanese level)
+    answer: 日常会話レベルです
+  - topic: 職業 (occupation)
+    answer: 会社員（IT関係、正社員）です
+  - topic: 年収 (income)
+    answer: 年収600万円
+    share: general
+    general: 安定した収入があります
+  - topic: 入居人数 (occupants)
+    answer: 1名です
+  - topic: 入居時期 (move-in)
+    answer: 来月中を希望しています
+  - topic: 保証人 (guarantor)
+    answer: 保証会社の利用で問題ありません
+  - topic: ペット・喫煙 (pets / smoking)
+    answer: どちらもありません
+  - topic: 内見 (viewing)
+    answer: 平日の夜か週末でしたら可能です
+  - topic: 現住所 (current address)
+    answer: 東京都〇〇区〇〇1-2-3
+    share: never

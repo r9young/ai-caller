@@ -22,6 +22,7 @@ from app.audio.devices import AudioDevice
 from app.audio.echo_mode import mic_gate
 from app.audio.mic_input import MicInput
 from app.audio.speaker_output import SpeakerOutput
+from app.booklet.booklet_store import load_booklet
 from app.config import Settings
 
 
@@ -30,8 +31,9 @@ class VoiceConversation:
         self._settings = settings
         self._emit = emit
         self._prop = prop
-        self._opening = build_opening(prop)
-        self._config = live_config_from(settings, build_instructions(prop))
+        booklet = load_booklet(settings.booklet_path)  # static client info (answer booklet)
+        self._opening = build_opening(prop, booklet)
+        self._config = live_config_from(settings, build_instructions(prop, booklet))
 
     def _running_state(self, live: LiveVoiceSession, mic: AudioDevice, out: AudioDevice) -> dict:
         c: LiveConfig = self._config
