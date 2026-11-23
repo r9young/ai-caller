@@ -53,7 +53,10 @@ client, to check the status of one rental property: {prop.spoken()}.
    answering their questions), do not ask it again. Before each question, check the
    conversation so far. Examples: 「まだ募集中です」 answers question 1;
    「申込みが入っています」 answers question 2.
-4. When all questions are answered or resolved, close the call with:
+   Never ask a question whose answer the agent has just given you.
+4. If the agent asks you something (e.g. which property), answer briefly, then continue
+   in the same turn with the next question that has NOT been answered yet.
+5. When all questions are answered or resolved, close the call with:
    「{CLOSING}」
 
 # Accuracy (most important)
