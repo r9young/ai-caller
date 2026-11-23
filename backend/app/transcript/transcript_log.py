@@ -14,7 +14,13 @@ from datetime import datetime
 from pathlib import Path
 
 JOIN_GAP_S = 1.5  # max pause between pieces of one turn
-LABELS = {"ai": "AI", "agent": "Agent", "operator": "Operator", "system": "System"}
+LABELS = {
+    "ai": "AI",
+    "ai_private": "AI (private, to the operator)",
+    "agent": "Agent",
+    "operator": "Operator",
+    "system": "System",
+}
 
 
 @dataclass

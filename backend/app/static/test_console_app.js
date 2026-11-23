@@ -10,11 +10,13 @@ function onMessage(msg) {
     }
     state = msg.state;
     showState(msg);
+    showOperator(msg);
   } else if (msg.type === "transcript") addTranscript(msg.speaker, msg.text);
   else if (msg.type === "level") showLevels(msg);
   else if (msg.type === "info") addTurn("sys", "info", msg.message);
   else if (msg.type === "error") addTurn("err", "error", msg.message);
   else if (msg.type === "report") showReport(msg.report, msg.folder);
+  else if (msg.type === "mode") showMode(msg);
 }
 
 function connect() {

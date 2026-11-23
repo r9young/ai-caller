@@ -47,7 +47,8 @@ function addTranscript(speaker, text) {
     lastTurn.querySelector(".text").textContent += text;
     $("transcript").scrollTop = $("transcript").scrollHeight;
   } else {
-    lastTurn = addTurn(speaker, speaker === "ai" ? "AI" : "Agent", text);
+    const label = { ai: "AI", ai_private: "AI→you", agent: "Agent", operator: "You" }[speaker] || speaker;
+    lastTurn = addTurn(speaker === "ai_private" ? "ai" : speaker, label, text);
     lastTurn.dataset.speaker = speaker;
   }
 }
