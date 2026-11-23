@@ -45,3 +45,5 @@ select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid
          background: var(--bg); color: var(--text); }
 .summary { color: var(--muted); font-size: 13px; }
 .summary .warn { color: var(--warn); }
+#dial { background: #1f7a4d; color: white; }
+#phone { width: 170px; }

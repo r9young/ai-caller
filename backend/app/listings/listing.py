@@ -36,5 +36,5 @@ class Listing(BaseModel):
 
     def missing(self) -> list[str]:
         """Fields the call needs that are still empty (operator must fill them in)."""
-        needed = {"name": self.name, "room": self.room, "agency phone": self.agency.phone}
+        needed = {"name": self.name, "agency phone": self.agency.phone}  # room: optional (1棟)
         return [label for label, value in needed.items() if not value]

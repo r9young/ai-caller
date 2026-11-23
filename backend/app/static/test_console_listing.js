@@ -18,6 +18,7 @@ function showListing(listing, missing = []) {
 
 function useListing(listing) {
   currentListingCode = listing.code;
+  $("phone").value = listing.agency.phone; // the agency's number, ready to dial
   $("propertyName").value = listing.name;
   $("room").value = listing.room;
 }

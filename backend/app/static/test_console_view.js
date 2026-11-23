@@ -11,7 +11,7 @@ function showState(msg) {
   const state = msg.state;
   $("status").textContent = state;
   $("status").className = "badge " + state;
-  $("start").disabled = state !== "idle";
+  $("start").disabled = $("dial").disabled = state !== "idle";
   $("stop").disabled = !(state === "running" || state === "connecting");
   $("propertyName").disabled = $("room").disabled = state !== "idle";
   if (state === "running") {

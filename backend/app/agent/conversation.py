@@ -1,7 +1,7 @@
 """A live voice conversation about one property: mic -> OpenAI Live -> speakers.
 
-`VoiceConversation.run()` runs until cancelled (or the Live session closes) and reports
-what happens through `emit(message)`, each a JSON-ready dict:
+`VoiceConversation.run()` runs until cancelled (or the Live session closes), saves the
+call to sessions/<folder>/ (see call_recording.py), and reports through `emit(message)`:
 
     {"type": "state", "state": "connecting" | "running", ...details}
     {"type": "transcript", "speaker": "ai" | "agent", "text": "<delta>"}
@@ -11,12 +11,15 @@ what happens through `emit(message)`, each a JSON-ready dict:
 
 import asyncio
 
+from app.agent.answer_wait import CallSignals, open_call
+from app.agent.call_recording import CallRecording
 from app.agent.conversation_loops import Emit, handle_live, send_levels, send_mic
 from app.agent.instructions import build_instructions, build_opening
-from app.agent.live_config import LiveConfig, live_config_from
+from app.agent.live_config import live_config_from
 from app.agent.live_session import LiveVoiceSession
 from app.agent.mic_feed import MicFeed
 from app.agent.questions import Property
+from app.agent.run_together import run_until_first_done
 from app.audio.device_select import select_devices
 from app.audio.devices import AudioDevice
 from app.audio.echo_mode import mic_gate
@@ -27,7 +30,10 @@ from app.config import Settings
 
 
 class VoiceConversation:
-    def __init__(self, settings: Settings, emit: Emit, prop: Property) -> None:
+    def __init__(
+        self, settings: Settings, emit: Emit, prop: Property, wait_for_answer: bool = False
+    ) -> None:
+        self._wait_for_answer = wait_for_answer  # True after "Call via Zoom": open on answer
         self._settings = settings
         self._emit = emit
         self._prop = prop
@@ -35,13 +41,10 @@ class VoiceConversation:
         self._opening = build_opening(prop, booklet)
         self._config = live_config_from(settings, build_instructions(prop, booklet))
 
-    def _running_state(self, live: LiveVoiceSession, mic: AudioDevice, out: AudioDevice) -> dict:
-        c: LiveConfig = self._config
+    def _details(self, mic: AudioDevice, out: AudioDevice) -> dict:
+        c = self._config
         return {
-            "type": "state",
-            "state": "running",
             "property": self._prop.spoken(),
-            "session_id": live.session_id,
             "model": c.model,
             "voice": c.voice,
             "delegate_model": c.delegate_model,
@@ -52,34 +55,35 @@ class VoiceConversation:
         }
 
     async def run(self) -> None:
+        mic_dev, out_dev = select_devices(self._settings)
+        recording = CallRecording(
+            self._settings.sessions_dir, self._prop, self._details(mic_dev, out_dev)
+        )
+        try:
+            await self._converse(recording.wrap(self._emit), recording, mic_dev, out_dev)
+        finally:
+            folder = recording.close()
+            await self._emit({"type": "info", "message": f"Call saved: sessions/{folder.name}"})
+
+    async def _converse(
+        self, emit: Emit, recording: CallRecording, mic_dev: AudioDevice, out_dev: AudioDevice
+    ) -> None:
         s = self._settings
-        mic_dev, out_dev = select_devices(s)
         feed = MicFeed(asyncio.get_running_loop())
         ai_level = {"ai": 0.0}
-        await self._emit({"type": "state", "state": "connecting"})
+        await emit({"type": "state", "state": "connecting"})
         with SpeakerOutput(out_dev) as speaker:
             gate = mic_gate(s.audio_echo_mode, speaker, s.audio_echo_tail_ms)
             with MicInput(mic_dev, feed.on_mic, mute_when=gate):
                 async with LiveVoiceSession(self._config) as live:
-                    await self._emit(self._running_state(live, mic_dev, out_dev))
-                    await live.say(
-                        f"Open the call by saying exactly this, then wait: {self._opening}"
-                    )
+                    state = {"type": "state", "state": "running", "session_id": live.session_id}
+                    await emit(state | self._details(mic_dev, out_dev))
+                    signals = CallSignals()
                     await run_until_first_done(
-                        send_mic(live, feed),
-                        send_levels(self._emit, feed, ai_level, gate),
-                        handle_live(live, speaker, self._emit, ai_level),
+                        send_mic(live, feed, recording.audio.write_agent),
+                        send_levels(emit, feed, ai_level, gate),
+                        handle_live(
+                            live, speaker, emit, ai_level, recording.audio.write_ai, signals
+                        ),
+                        open_call(live, self._opening, signals, self._wait_for_answer),
                     )
-
-
-async def run_until_first_done(*coros) -> None:
-    """Run the loops together; when one ends (or fails), stop the others."""
-    tasks = [asyncio.create_task(c) for c in coros]
-    try:
-        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        for task in done:
-            task.result()  # re-raise if a loop failed
-    finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)

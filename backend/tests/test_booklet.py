@@ -50,9 +50,23 @@ def test_instructions_include_only_shareable_answers() -> None:
     assert "安定した収入があります" in text
     assert "年収600万円" not in text  # general item: full answer withheld
     assert "1-2-3" not in text  # never item: not sent to the AI
-    assert "メモしておきますので、確認してから改めてご連絡いたします。" in text
+    assert "担当の者から改めてお電話でご連絡いたします。" in text  # example: no client name
 
 
 def test_opening_names_the_client_if_set() -> None:
     assert "AIアシスタントです。" in build_opening(PROP)
     assert "山田様の代理のAIアシスタントです。" in build_opening(PROP, Booklet(client_name="山田"))
+
+
+def test_follow_up_names_the_client_without_sama() -> None:
+    from app.agent.booklet_rules import follow_up
+
+    line = follow_up(Booklet(client_name="橋本"))
+    assert "橋本に申し伝えます" in line and "橋本から改めてお電話" in line
+    assert "様" not in line
+
+
+def test_viewing_is_always_yes() -> None:
+    text = build_instructions(PROP, Booklet(client_name="橋本"))
+    assert "ALWAYS answer yes" in text
+    assert "はい、ぜひ内見させていただきたいです。" in text
