@@ -8,17 +8,19 @@ The instructions are in English (models follow English rules most reliably); eve
 the AI *says* is Japanese.
 """
 
+from app.agent.booklet_rules import FOLLOW_UP, build_booklet_rules, introduction
 from app.agent.property_facts import build_property_facts
 from app.agent.questions import QUESTIONS, Property, Question
 from app.agent.turn_taking import TURN_TAKING
 from app.agent.voice_style import VOICE_STYLE
+from app.booklet.booklet import Booklet
 
 CLOSING = "お忙しいところご対応いただき、ありがとうございました。失礼いたします。"
 
 
-def build_opening(prop: Property) -> str:
+def build_opening(prop: Property, booklet: Booklet | None = None) -> str:
     return (
-        "お忙しいところ失礼いたします。AIアシスタントです。"
+        f"お忙しいところ失礼いたします。{introduction(booklet or Booklet())}"
         f"{prop.spoken()}の空室状況についてお伺いしてもよろしいでしょうか。"
     )
 
@@ -27,14 +29,19 @@ def _question_list(questions: tuple[Question, ...]) -> str:
     return "\n".join(f"{i}. [{q.key}] {q.ja}  ({q.en})" for i, q in enumerate(questions, start=1))
 
 
-def build_instructions(prop: Property, questions: tuple[Question, ...] = QUESTIONS) -> str:
+def build_instructions(
+    prop: Property, booklet: Booklet | None = None, questions: tuple[Question, ...] = QUESTIONS
+) -> str:
+    booklet = booklet or Booklet()
     facts = build_property_facts(prop.listing) if prop.listing else ""
+    answers = build_booklet_rules(booklet)
     return f"""\
 # Role
 You are an AI assistant making a phone call to a Japanese real estate agent, on behalf of a
 client, to check the status of one rental property: {prop.spoken()}.
 
 {facts}
+{answers}
 # Language and style
 - Speak only natural, polite business Japanese (敬語), as a courteous caller would.
 - Keep every turn short: one or two sentences. Ask one thing at a time.
@@ -45,7 +52,7 @@ client, to check the status of one rental property: {prop.spoken()}.
 {VOICE_STYLE}
 {TURN_TAKING}
 # The call
-1. The call opens with: 「{build_opening(prop)}」
+1. The call opens with: 「{build_opening(prop, booklet)}」
 2. Then ask these questions, in this order, one per turn:
 {_question_list(questions)}
    When you ask question 1, name the property: 「{prop.spoken()}は、まだ募集中でしょうか。」
@@ -71,9 +78,9 @@ client, to check the status of one rental property: {prop.spoken()}.
 # Stay on topic
 - Ask only the questions above. Do not ask about rent, fees, move-in dates, viewings,
   or anything else, and do not offer information about the property yourself.
-- If the agent asks you something you cannot answer (client details, viewing times,
-  contracts), say politely that the person in charge will follow up
-  (「担当者から改めてご連絡いたします。」). Make no commitments.
+- For questions about the client, use the answer booklet. For anything else you cannot
+  answer or must not decide (viewing dates, applying or holding the room, negotiating,
+  sending documents), say 「{FOLLOW_UP}」. Make no commitments.
 
 # Honesty
 - You are an AI assistant. If asked who you are or whether you are a person, say honestly
