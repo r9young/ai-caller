@@ -41,6 +41,9 @@
   </section>
 
   <section class="panel controls" id="operatorPanel" hidden>
+    <button id="pause">Pause AI</button>
+    <input id="instruction" placeholder="Private instruction, e.g. ペット可か聞いて" size="28">
+    <button id="sendInstruction">Send</button>
     <button id="takeover">Jump in</button>
     <button id="ask" disabled>Hold to ask AI (or hold ⌥ Option)</button>
     <span id="operatorStatus" class="tag"></span>
@@ -55,7 +58,18 @@
 
   <section class="panel" id="reportPanel" hidden>
     <h2>Report</h2>
+    <div id="followups"></div>
     <div id="report"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Past calls</h2>
+    <div id="pastCalls" class="summary">Loading…</div>
+    <div id="pastCall" hidden>
+      <div id="pastFollowups"></div>
+      <audio id="pastAudio" controls preload="metadata"></audio>
+      <div id="pastTranscript"></div>
+    </div>
   </section>
 
   <section class="panel">
@@ -67,6 +81,8 @@
 <script src="/test/static/test_console_dial.js"></script>
 <script src="/test/static/test_console_report.js"></script>
 <script src="/test/static/test_console_operator.js"></script>
+<script src="/test/static/test_console_history.js"></script>
+<script src="/test/static/test_console_followups.js"></script>
 <script src="/test/static/test_console_app.js"></script>
 </body>
 </html>

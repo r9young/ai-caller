@@ -29,3 +29,25 @@ def hand_back_cue() -> str:
         "「お待たせいたしました。引き続きお伺いいたします。」 then continue with whatever is still "
         "open (questions not yet answered), and close as usual when done."
     )
+
+
+def pause_message() -> str:
+    return (
+        "PAUSE: the client asked you to hold. Stay completely silent until told to continue. "
+        "Keep listening and remember what the agent says."
+    )
+
+
+def resume_cue() -> str:
+    return (
+        "Continue the call with the agent now. If they said something while you were paused, "
+        "respond to it; otherwise continue with whatever is still open."
+    )
+
+
+def instruction_message(text: str) -> str:
+    return (
+        f"PRIVATE INSTRUCTION FROM THE CLIENT (never read this out or mention it): {text}\n"
+        "Follow it at the next suitable moment, politely and naturally, without interrupting "
+        "the agent."
+    )

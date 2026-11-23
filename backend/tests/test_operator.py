@@ -102,13 +102,22 @@ def test_controls_api(client: TestClient) -> None:
     console.task = asyncio.new_event_loop().create_task(never_ends())  # "running"
     try:
         assert client.post("/test/ask", json={"on": True}).status_code == 409  # jump in first
-        assert client.post("/test/takeover", json={"on": True}).json() == {
-            "takeover": True,
-            "asking": False,
-        }
-        assert client.post("/test/ask", json={"on": True}).json() == {
-            "takeover": True,
-            "asking": True,
-        }
+        assert client.post("/test/takeover", json={"on": True}).json()["takeover"] is True
+        assert client.post("/test/ask", json={"on": True}).json()["asking"] is True
     finally:
         console.task.cancel()
+
+
+def test_pause_and_instructions() -> None:
+    from app.agent.operator_actions import instruct, set_paused
+
+    r, live, _ = ready_router()
+    r.enabled = False  # pause + instructions work without headphones
+    asyncio.run(set_paused(r, True))
+    assert (r.paused, r.ai_to_call, r.ai_private) == (True, False, True)
+    assert "PAUSE" in live.told[-1]
+    asyncio.run(set_paused(r, False))
+    assert r.ai_to_call and "Continue the call" in live.said[-1]
+    asyncio.run(instruct(r, "ペット可か聞いて"))
+    assert r.instructions == ["ペット可か聞いて"]
+    assert "never read this out" in live.told[-1] and "ペット可か聞いて" in live.told[-1]

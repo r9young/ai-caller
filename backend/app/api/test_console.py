@@ -26,6 +26,8 @@ ASSETS = {
     "test_console_dial.js",
     "test_console_report.js",
     "test_console_operator.js",
+    "test_console_history.js",
+    "test_console_followups.js",
     "test_console_app.js",
 }
 
@@ -39,16 +41,21 @@ class StartRequest(BaseModel):
     dial_number: str = Field(default="", max_length=30)  # set: Zoom dials, AI waits for answer
 
 
+NO_CACHE = {"Cache-Control": "no-store"}  # always the latest page and scripts
+
+
 @router.get("", response_class=HTMLResponse, include_in_schema=False)
-def page() -> str:
-    return (STATIC / "test_console.html").read_text(encoding="utf-8")
+def page() -> HTMLResponse:
+    return HTMLResponse(
+        (STATIC / "test_console.html").read_text(encoding="utf-8"), headers=NO_CACHE
+    )
 
 
 @router.get("/static/{name}", include_in_schema=False)
 def asset(name: str) -> FileResponse:
     if name not in ASSETS:
         raise HTTPException(404)
-    return FileResponse(STATIC / name)
+    return FileResponse(STATIC / name, headers=NO_CACHE)
 
 
 @router.post("/start")
