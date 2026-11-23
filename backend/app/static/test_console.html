@@ -40,6 +40,12 @@
     <div id="details"></div>
   </section>
 
+  <section class="panel controls" id="operatorPanel" hidden>
+    <button id="takeover">Jump in</button>
+    <button id="ask" disabled>Hold to ask AI (or hold ⌥ Option)</button>
+    <span id="operatorStatus" class="tag"></span>
+  </section>
+
   <section class="panel meters">
     <span>Mic</span><div class="bar"><div id="micFill" class="fill"></div></div>
     <span id="micMuted" class="tag">muted</span>
@@ -60,6 +66,7 @@
 <script src="/test/static/test_console_listing.js"></script>
 <script src="/test/static/test_console_dial.js"></script>
 <script src="/test/static/test_console_report.js"></script>
+<script src="/test/static/test_console_operator.js"></script>
 <script src="/test/static/test_console_app.js"></script>
 </body>
 </html>

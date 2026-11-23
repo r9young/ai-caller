@@ -3,7 +3,12 @@
 from app.agent.questions import QUESTIONS
 from app.transcript.transcript_log import Turn
 
-SPEAKERS = {"ai": "AI", "agent": "AGENT", "operator": "OPERATOR"}
+SPEAKERS = {
+    "ai": "AI",
+    "ai_private": "AI-PRIVATE",  # said only to the client; the agent did not hear it
+    "agent": "AGENT",
+    "operator": "CLIENT",  # the client himself, after jumping into the call
+}
 
 RULES = """\
 You read the transcript of a phone call in Japanese between an AI assistant (calling on
@@ -13,6 +18,10 @@ Questions the AI asks: {questions}
 
 Rules (most important first):
 - Only what the AGENT said counts as evidence. Never use the AI's own words as evidence.
+- CLIENT lines: the client himself joined the call and talked to the agent. AI-PRIVATE
+  lines were said only to the client (the agent did not hear them); never treat them as
+  part of the conversation with the agent. Speaker labels after the client joined are
+  approximate (one shared microphone line), so judge by content.
 - Never present unsupported information as confirmed. If the agent was vague or said they
   must check (確認します, 管理会社に確認が必要です), use "unknown", not a guess.
 - source: "stated" = the agent said it directly; "inferred" = you interpreted it from

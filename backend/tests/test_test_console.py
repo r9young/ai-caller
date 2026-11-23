@@ -15,7 +15,7 @@ from app.main import create_app
 BODY = {"property_name": "シティハウス東京新橋", "room": "712"}
 
 
-async def fake_run(settings: Settings, emit: Any, prop: Property, wait: bool = False) -> None:
+async def fake_run(settings: Settings, emit: Any, prop: Property, *args: Any) -> None:
     await emit({"type": "state", "state": "running", "property": prop.spoken()})
     await emit({"type": "transcript", "speaker": "ai", "text": "お忙しいところ"})
     await asyncio.Event().wait()  # run until stopped
@@ -58,9 +58,7 @@ def test_start_streams_events_and_stop_returns_to_idle(client: TestClient) -> No
 
 
 def test_errors_are_reported_then_idle(client: TestClient) -> None:
-    async def failing_run(
-        settings: Settings, emit: Any, prop: Property, wait: bool = False
-    ) -> None:
+    async def failing_run(settings: Settings, emit: Any, prop: Property, *args: Any) -> None:
         raise ValueError("OPENAI_API_KEY is not set")
 
     console.run_factory = failing_run
@@ -95,7 +93,7 @@ def test_call_via_zoom_dials_and_starts_waiting(client: TestClient, monkeypatch)
 
     opened, waits = [], []
 
-    async def waiting_run(settings: Settings, emit: Any, prop: Property, wait: bool = False):
+    async def waiting_run(settings: Settings, emit: Any, prop: Property, wait: bool, *args: Any):
         waits.append(wait)
 
     monkeypatch.setattr(zoom_dial.subprocess, "run", lambda cmd, check: opened.append(cmd))

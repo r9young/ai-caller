@@ -27,3 +27,14 @@ def level(pcm: bytes) -> float:
 def is_silent(pcm: bytes) -> bool:
     """True if the chunk is exact digital silence (what OpenAI Live sends between turns)."""
     return not pcm.strip(b"\x00")
+
+
+def mix(a: bytes, b: bytes) -> bytes:
+    """Add two PCM16 chunks (the shorter one is padded with silence)."""
+    x = np.frombuffer(a, dtype=np.int16).astype(np.int32)
+    y = np.frombuffer(b, dtype=np.int16).astype(np.int32)
+    n = max(len(x), len(y))
+    out = np.zeros(n, dtype=np.int32)
+    out[: len(x)] += x
+    out[: len(y)] += y
+    return np.clip(out, -32768, 32767).astype(np.int16).tobytes()

@@ -52,3 +52,8 @@ select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid
 .rval { font-weight: 600; } .rval.ok { color: var(--agent); } .rval.no { color: var(--err); }
 .rval.unk { color: var(--warn); } .rquote { color: var(--muted); font-size: 13px; }
 .rlist { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+#takeover { background: #b4532a; color: white; }
+#takeover.active { background: #2f6fde; }
+#ask { background: #6b4fbf; color: white; }
+#ask.active { background: #9b7bff; }
+.turn.operator .who { color: #f0b35a; }

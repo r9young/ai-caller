@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # full_duplex: mic always live (needs headphones, agent can interrupt the AI)
     audio_echo_mode: Literal["half_duplex", "full_duplex"] = "half_duplex"
     audio_echo_tail_ms: int = 300
+    # Operator controls (jump in / ask AI): their mic and headset. Empty = disabled.
+    operator_input_device: str | None = None
+    operator_output_device: str | None = None
 
     # Storage
     sessions_dir: Path = Field(default=BACKEND_DIR / "sessions")
