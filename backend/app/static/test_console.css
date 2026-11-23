@@ -36,3 +36,12 @@ input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid 
 .turn.sys .who, .turn.sys .text { color: var(--muted); font-size: 13px; }
 .turn.err .who, .turn.err .text { color: var(--err); font-size: 13px; }
 .empty { color: var(--muted); }
+.listing .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#listingUrl { flex: 1; min-width: 320px; }
+#listingCard { margin-top: 12px; display: grid; gap: 8px; }
+#listingCard label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+#readListing, #saveListing { background: #3a3f4a; color: var(--text); }
+select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
+         background: var(--bg); color: var(--text); }
+.summary { color: var(--muted); font-size: 13px; }
+.summary .warn { color: var(--warn); }

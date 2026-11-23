@@ -77,8 +77,9 @@ def test_is_silent() -> None:
     assert not is_silent(b"\x00\x00\x01\x00")
 
 
-def test_start_requires_a_property_name(client: TestClient) -> None:
+def test_start_requires_a_property(client: TestClient) -> None:
     assert client.post("/test/start", json={"property_name": ""}).status_code == 422
+    assert client.post("/test/start", json={"listing_code": "999"}).status_code == 404
 
 
 def test_page_assets_are_served(client: TestClient) -> None:

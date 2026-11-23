@@ -6,6 +6,8 @@ single source of truth for both the conversation and the extraction.
 
 from dataclasses import dataclass
 
+from app.listings.listing import Listing
+
 
 @dataclass(frozen=True)
 class Question:
@@ -37,6 +39,11 @@ QUESTIONS: tuple[Question, ...] = (
 class Property:
     name: str  # e.g. シティハウス東京新橋
     room: str = ""  # e.g. 712 or 712号室
+    listing: Listing | None = None  # full details (from SUUMO), if known
+
+    @classmethod
+    def from_listing(cls, listing: Listing) -> "Property":
+        return cls(name=listing.name, room=listing.room, listing=listing)
 
     def spoken(self) -> str:
         """How the AI names the property: 'シティハウス東京新橋の712号室'."""

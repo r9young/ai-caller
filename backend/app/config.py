@@ -37,6 +37,7 @@ class Settings(BaseSettings):
 
     # Storage
     sessions_dir: Path = Field(default=BACKEND_DIR / "sessions")
+    listings_dir: Path = Field(default=BACKEND_DIR / "data" / "listings")
 
     # HTTP server
     host: str = "127.0.0.1"

@@ -13,6 +13,23 @@
     <span id="status" class="badge offline">offline</span>
   </header>
 
+  <section class="panel listing">
+    <div class="row">
+      <input id="listingUrl" placeholder="Paste a SUUMO listing link (suumo.jp/chintai/jnc_...)">
+      <button id="readListing">Read</button>
+      <select id="savedListings"><option value="">Saved properties…</option></select>
+    </div>
+    <div id="listingCard" hidden>
+      <div class="row">
+        <label>Building <input id="lName"></label>
+        <label>Room <input id="lRoom" size="6"></label>
+        <label>Agency phone <input id="lPhone" size="14"></label>
+        <button id="saveListing">Save &amp; use</button>
+      </div>
+      <div id="listingSummary" class="summary"></div>
+    </div>
+  </section>
+
   <section class="panel controls">
     <input id="propertyName" placeholder="Property, e.g. シティハウス東京新橋" value="シティハウス東京新橋">
     <input id="room" placeholder="Room, e.g. 712" value="712">
@@ -33,6 +50,7 @@
   </section>
 </main>
 <script src="/test/static/test_console_view.js"></script>
+<script src="/test/static/test_console_listing.js"></script>
 <script src="/test/static/test_console_app.js"></script>
 </body>
 </html>
