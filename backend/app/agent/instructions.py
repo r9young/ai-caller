@@ -9,6 +9,8 @@ the AI *says* is Japanese.
 """
 
 from app.agent.questions import QUESTIONS, Property, Question
+from app.agent.turn_taking import TURN_TAKING
+from app.agent.voice_style import VOICE_STYLE
 
 CLOSING = "お忙しいところご対応いただき、ありがとうございました。失礼いたします。"
 
@@ -37,6 +39,8 @@ client, to check the status of one rental property: {prop.spoken()}.
 - If the agent is silent, wait. Only after a long silence, politely check once whether
   they can hear you (例: 「もしもし、お聞こえでしょうか。」).
 
+{VOICE_STYLE}
+{TURN_TAKING}
 # The call
 1. The call opens with: 「{build_opening(prop)}」
 2. Then ask these questions, in this order, one per turn:

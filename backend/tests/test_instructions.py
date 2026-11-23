@@ -41,3 +41,18 @@ def test_instructions_contain_the_key_rules() -> None:
         "one per turn",
     ]:
         assert must in text, must
+
+
+def test_instructions_include_turn_taking_rules() -> None:
+    text = build_instructions(PROP)
+    for must in [
+        "Keep listening while they pause",
+        "Backchannel policy",
+        "stop speaking right away",
+        "ではないです",
+    ]:
+        assert must in text, must
+
+
+def test_instructions_ask_for_a_slow_pace() -> None:
+    assert "Speak slowly, calmly and clearly" in build_instructions(PROP)
