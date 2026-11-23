@@ -11,6 +11,7 @@ call to sessions/<folder>/ (see call_recording.py), and reports through `emit(me
 
 import asyncio
 
+from app.agent.after_call import report_after_call
 from app.agent.answer_wait import CallSignals, open_call
 from app.agent.call_recording import CallRecording
 from app.agent.conversation_loops import Emit, handle_live, send_levels, send_mic
@@ -27,6 +28,8 @@ from app.audio.mic_input import MicInput
 from app.audio.speaker_output import SpeakerOutput
 from app.booklet.booklet_store import load_booklet
 from app.config import Settings
+
+_REPORT_TASKS: set[asyncio.Task] = set()  # keep running report tasks referenced
 
 
 class VoiceConversation:
@@ -64,6 +67,10 @@ class VoiceConversation:
         finally:
             folder = recording.close()
             await self._emit({"type": "info", "message": f"Call saved: sessions/{folder.name}"})
+            # In the background, so Stop returns at once; the report arrives later.
+            task = asyncio.create_task(report_after_call(self._settings, folder, self._emit))
+            _REPORT_TASKS.add(task)
+            task.add_done_callback(_REPORT_TASKS.discard)
 
     async def _converse(
         self, emit: Emit, recording: CallRecording, mic_dev: AudioDevice, out_dev: AudioDevice

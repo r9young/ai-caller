@@ -1,5 +1,6 @@
 """Saves one call: transcript, both audio sides, a mixed recording, and meta.json."""
 
+import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +13,7 @@ from app.storage.session_store import new_session_dir, write_json
 from app.transcript.transcript_log import TranscriptLog
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
+SAVE_EVERY_S = 2.0  # transcript is re-saved during the call, so a crash loses little
 
 
 class CallRecording:
@@ -23,6 +25,8 @@ class CallRecording:
         self._meta = {"property": prop.spoken(), "listing": listing, **meta}
         self._meta["started_at"] = datetime.now().astimezone().isoformat()
         self._closed = False
+        self._saved_at = 0.0
+        write_json(self.folder / "meta.json", self._meta)  # written at the start, too
 
     def wrap(self, emit: Emit) -> Emit:
         """An emit that also records transcript and notes before passing messages on."""
@@ -33,6 +37,12 @@ class CallRecording:
                 self.transcript.add(message["speaker"], message["text"])
             elif kind in ("info", "error"):
                 self.transcript.add("system", f"[{kind}] {message['message']}")
+            if (
+                kind in ("transcript", "info", "error")
+                and time.monotonic() - self._saved_at > SAVE_EVERY_S
+            ):
+                self._saved_at = time.monotonic()
+                self.transcript.write(self.folder)
             await emit(message)
 
         return recording_emit

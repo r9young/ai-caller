@@ -47,3 +47,8 @@ select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid
 .summary .warn { color: var(--warn); }
 #dial { background: #1f7a4d; color: white; }
 #phone { width: 170px; }
+#reportPanel h2 { font-size: 16px; margin: 0 0 10px; }
+.rrow { display: grid; grid-template-columns: 150px 130px 1fr; gap: 10px; padding: 4px 0; }
+.rval { font-weight: 600; } .rval.ok { color: var(--agent); } .rval.no { color: var(--err); }
+.rval.unk { color: var(--warn); } .rquote { color: var(--muted); font-size: 13px; }
+.rlist { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }

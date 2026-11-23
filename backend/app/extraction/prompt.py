@@ -1,0 +1,43 @@
+"""Instructions for the report model, and the transcript in a form it can quote from."""
+
+from app.agent.questions import QUESTIONS
+from app.transcript.transcript_log import Turn
+
+SPEAKERS = {"ai": "AI", "agent": "AGENT", "operator": "OPERATOR"}
+
+RULES = """\
+You read the transcript of a phone call in Japanese between an AI assistant (calling on
+behalf of a client looking for a rental) and a real estate AGENT. Fill in the report.
+
+Questions the AI asks: {questions}
+
+Rules (most important first):
+- Only what the AGENT said counts as evidence. Never use the AI's own words as evidence.
+- Never present unsupported information as confirmed. If the agent was vague or said they
+  must check (確認します, 管理会社に確認が必要です), use "unknown", not a guess.
+- source: "stated" = the agent said it directly; "inferred" = you interpreted it from
+  what they said (explain in note); "none" = no evidence.
+- quote: copy the agent's words EXACTLY from one AGENT line (a short substring is fine),
+  or null if there is no supporting quote.
+- An existing application (申込みが入っている) does not by itself mean unavailable.
+- "conditional" for foreign applicants = accepted only with conditions (explain in note).
+- agent_questions: every question the agent asked the AI (about the client, viewings,
+  anything), with the AI's reply. needs_follow_up = the AI said the client will call back.
+- follow_up_required: true if anything is unknown, any question needs a call back, or a
+  viewing was offered. follow_up_reasons: short English reasons.
+- Write note, follow_up_reasons and summary in English; keep quotes in Japanese.
+"""
+
+
+def build_rules() -> str:
+    questions = "; ".join(f"{q.key} = {q.ja}" for q in QUESTIONS)
+    return RULES.format(questions=questions)
+
+
+def format_transcript(turns: list[Turn]) -> str:
+    lines = [
+        f"[{t.start_s:6.1f}s] {SPEAKERS[t.speaker]}: {t.text}"
+        for t in turns
+        if t.speaker in SPEAKERS
+    ]
+    return "\n".join(lines)
