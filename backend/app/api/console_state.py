@@ -13,11 +13,13 @@ from app.config import Settings
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
 # Builds the conversation coroutine; replaceable in tests.
-RunFactory = Callable[[Settings, Emit, Property], Awaitable[None]]
+RunFactory = Callable[..., Awaitable[None]]  # (settings, emit, prop, wait_for_answer)
 
 
-def default_run(settings: Settings, emit: Emit, prop: Property) -> Awaitable[None]:
-    return VoiceConversation(settings, emit, prop).run()
+def default_run(
+    settings: Settings, emit: Emit, prop: Property, wait_for_answer: bool = False
+) -> Awaitable[None]:
+    return VoiceConversation(settings, emit, prop, wait_for_answer).run()
 
 
 class Console:
@@ -40,9 +42,9 @@ class Console:
             except Exception:
                 self.clients.discard(ws)
 
-    async def _run(self, settings: Settings, prop: Property) -> None:
+    async def _run(self, settings: Settings, prop: Property, wait_for_answer: bool) -> None:
         try:
-            await self.run_factory(settings, self.broadcast, prop)
+            await self.run_factory(settings, self.broadcast, prop, wait_for_answer)
         except asyncio.CancelledError:
             pass
         except Exception as e:
@@ -50,8 +52,8 @@ class Console:
         finally:
             await self.broadcast({"type": "state", "state": "idle"})
 
-    def start(self, settings: Settings, prop: Property) -> None:
-        self.task = asyncio.create_task(self._run(settings, prop))
+    def start(self, settings: Settings, prop: Property, wait_for_answer: bool = False) -> None:
+        self.task = asyncio.create_task(self._run(settings, prop, wait_for_answer))
 
     async def stop(self) -> None:
         if self.task is not None:

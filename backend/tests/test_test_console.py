@@ -15,7 +15,7 @@ from app.main import create_app
 BODY = {"property_name": "シティハウス東京新橋", "room": "712"}
 
 
-async def fake_run(settings: Settings, emit: Any, prop: Property) -> None:
+async def fake_run(settings: Settings, emit: Any, prop: Property, wait: bool = False) -> None:
     await emit({"type": "state", "state": "running", "property": prop.spoken()})
     await emit({"type": "transcript", "speaker": "ai", "text": "お忙しいところ"})
     await asyncio.Event().wait()  # run until stopped
@@ -58,7 +58,9 @@ def test_start_streams_events_and_stop_returns_to_idle(client: TestClient) -> No
 
 
 def test_errors_are_reported_then_idle(client: TestClient) -> None:
-    async def failing_run(settings: Settings, emit: Any, prop: Property) -> None:
+    async def failing_run(
+        settings: Settings, emit: Any, prop: Property, wait: bool = False
+    ) -> None:
         raise ValueError("OPENAI_API_KEY is not set")
 
     console.run_factory = failing_run
@@ -86,3 +88,22 @@ def test_page_assets_are_served(client: TestClient) -> None:
     assert client.get("/test/static/test_console_app.js").status_code == 200
     assert client.get("/test/static/test_console.css").status_code == 200
     assert client.get("/test/static/secret.py").status_code == 404
+
+
+def test_call_via_zoom_dials_and_starts_waiting(client: TestClient, monkeypatch) -> None:
+    from app.calling import zoom_dial
+
+    opened, waits = [], []
+
+    async def waiting_run(settings: Settings, emit: Any, prop: Property, wait: bool = False):
+        waits.append(wait)
+
+    monkeypatch.setattr(zoom_dial.subprocess, "run", lambda cmd, check: opened.append(cmd))
+    console.run_factory = waiting_run
+    response = client.post("/test/start", json=BODY | {"dial_number": "090-0000-0000"})
+    assert response.status_code == 200
+    assert opened == [["open", "zoomphonecall://+819000000000"]]
+    client.post("/test/stop")
+    assert waits == [True]
+    bad = client.post("/test/start", json=BODY | {"dial_number": "0037-633-13678"})
+    assert bad.status_code == 422

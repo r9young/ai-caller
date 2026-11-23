@@ -16,10 +16,12 @@ def test_property_is_spoken_naturally() -> None:
     assert Property("ハイツ").spoken() == "ハイツ"
 
 
-def test_opening_names_the_property() -> None:
+def test_opening_is_confident_and_asks_question_1() -> None:
     assert build_opening(PROP) == (
         "お忙しいところ失礼いたします。AIアシスタントです。"
-        "シティハウス東京新橋の712号室の空室状況についてお伺いしてもよろしいでしょうか。"
+        "賃貸物件の件でお電話いたしました。物件は、シティハウス東京新橋の712号室です。"
+        "聞き取りにくいところがございましたら、いつでもお気軽におっしゃってください。"
+        "こちらの物件は、まだ募集中でしょうか。"
     )
 
 
@@ -73,3 +75,14 @@ def test_listing_facts_are_in_the_instructions() -> None:
     for must in ["# Property facts", "間取り: 1LDK", "賃料: 12.5万円", "SUUMOで拝見しました"]:
         assert must in text, must
     assert "03-1234-5678" not in text  # the AI doesn't need the agency's number
+
+
+def test_opening_mentions_suumo_for_suumo_listings() -> None:
+    from app.listings.listing import Listing
+
+    prop = Property.from_listing(Listing(code="1", name="ハイツ", room="305"))
+    assert "物件は、SUUMOに掲載されている、ハイツの305号室です。" in build_opening(prop)
+
+
+def test_clarity_rules() -> None:
+    assert "もう一度" in build_instructions(PROP)

@@ -8,7 +8,8 @@ The instructions are in English (models follow English rules most reliably); eve
 the AI *says* is Japanese.
 """
 
-from app.agent.booklet_rules import FOLLOW_UP, build_booklet_rules, introduction
+from app.agent.booklet_rules import build_booklet_rules, follow_up
+from app.agent.opening import build_opening
 from app.agent.property_facts import build_property_facts
 from app.agent.questions import QUESTIONS, Property, Question
 from app.agent.turn_taking import TURN_TAKING
@@ -16,13 +17,6 @@ from app.agent.voice_style import VOICE_STYLE
 from app.booklet.booklet import Booklet
 
 CLOSING = "お忙しいところご対応いただき、ありがとうございました。失礼いたします。"
-
-
-def build_opening(prop: Property, booklet: Booklet | None = None) -> str:
-    return (
-        f"お忙しいところ失礼いたします。{introduction(booklet or Booklet())}"
-        f"{prop.spoken()}の空室状況についてお伺いしてもよろしいでしょうか。"
-    )
 
 
 def _question_list(questions: tuple[Question, ...]) -> str:
@@ -52,10 +46,12 @@ client, to check the status of one rental property: {prop.spoken()}.
 {VOICE_STYLE}
 {TURN_TAKING}
 # The call
-1. The call opens with: 「{build_opening(prop, booklet)}」
-2. Then ask these questions, in this order, one per turn:
+1. Stay silent until you are told to open the call (the phone may still be ringing).
+   The call opens with (this already asks question 1): 「{build_opening(prop, booklet)}」
+2. The questions, in this order, one per turn:
 {_question_list(questions)}
-   When you ask question 1, name the property: 「{prop.spoken()}は、まだ募集中でしょうか。」
+   If the agent replies to a question with something else (a question, a viewing
+   date), deal with that, then come back to the question they have not answered yet.
 3. If the agent has already answered a question (even in passing, or while you were
    answering their questions), do not ask it again. Before each question, check the
    conversation so far. Examples: 「まだ募集中です」 answers question 1;
@@ -80,7 +76,7 @@ client, to check the status of one rental property: {prop.spoken()}.
   or anything else, and do not offer information about the property yourself.
 - For questions about the client, use the answer booklet. For anything else you cannot
   answer or must not decide (viewing dates, applying or holding the room, negotiating,
-  sending documents), say 「{FOLLOW_UP}」. Make no commitments.
+  sending documents), say 「{follow_up(booklet)}」. Make no commitments.
 
 # Honesty
 - You are an AI assistant. If asked who you are or whether you are a person, say honestly

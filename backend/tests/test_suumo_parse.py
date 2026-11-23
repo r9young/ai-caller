@@ -26,7 +26,7 @@ def test_reads_all_fields() -> None:
 
 def test_missing_fields_are_reported() -> None:
     listing = parse("<html><h1 class='section_h1-header-title'>ハイツ</h1></html>")
-    assert listing.missing() == ["room", "agency phone"]
+    assert listing.missing() == ["agency phone"]  # room is optional (whole buildings)
 
 
 @pytest.mark.parametrize(("raw", "value"), [("17.4万円", 174000), ("15000円", 15000), ("-", None)])

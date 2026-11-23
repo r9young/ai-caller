@@ -14,6 +14,8 @@ from pydantic import BaseModel, Field
 
 from app.agent.questions import Property
 from app.api.console_state import console
+from app.calling import zoom_dial
+from app.calling.phone_number import BadNumber
 from app.listings.listing_store import ListingStore
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -21,6 +23,7 @@ ASSETS = {
     "test_console.css",
     "test_console_view.js",
     "test_console_listing.js",
+    "test_console_dial.js",
     "test_console_app.js",
 }
 
@@ -31,6 +34,7 @@ class StartRequest(BaseModel):
     property_name: str = Field(default="", max_length=100)
     room: str = Field(default="", max_length=20)
     listing_code: str = Field(default="", max_length=40)
+    dial_number: str = Field(default="", max_length=30)  # set: Zoom dials, AI waits for answer
 
 
 @router.get("", response_class=HTMLResponse, include_in_schema=False)
@@ -59,7 +63,12 @@ async def start(body: StartRequest, request: Request) -> dict[str, str]:
         prop = Property(name=body.property_name.strip(), room=body.room.strip())
     else:
         raise HTTPException(422, "Choose a saved property or enter a property name.")
-    console.start(settings, prop)
+    if body.dial_number:
+        try:
+            zoom_dial.dial(body.dial_number)
+        except BadNumber as e:
+            raise HTTPException(422, str(e)) from e
+    console.start(settings, prop, wait_for_answer=bool(body.dial_number))
     return {"status": "starting"}
 
 
