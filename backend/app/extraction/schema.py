@@ -33,9 +33,16 @@ class ForeignApplicants(_Answer):
 
 
 class AgentQuestion(BaseModel):
+    at: str  # when in the call, mm:ss (from the transcript), to find it in the recording
     question: str  # what the agent asked (their words)
     ai_reply: str  # what the AI answered
     needs_follow_up: bool  # True if the AI promised the client will call back
+
+
+class AgentMessage(BaseModel):
+    what: str  # e.g. "agent's phone number", "agent's name", "documents needed"
+    value: str  # as given, e.g. "03-6435-0195"
+    quote: str  # the agent's words
 
 
 class Viewing(BaseModel):
@@ -50,6 +57,7 @@ class Report(BaseModel):
     foreign_applicants: ForeignApplicants
     viewing: Viewing
     agent_questions: list[AgentQuestion]
+    agent_messages: list[AgentMessage]  # things the agent gave to pass on (number, name…)
     operator_questions: list[str]  # private operator instructions used (step 7)
     follow_up_required: bool
     follow_up_reasons: list[str]  # in English, short

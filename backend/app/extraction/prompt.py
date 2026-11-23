@@ -22,7 +22,12 @@ Rules (most important first):
 - An existing application (申込みが入っている) does not by itself mean unavailable.
 - "conditional" for foreign applicants = accepted only with conditions (explain in note).
 - agent_questions: every question the agent asked the AI (about the client, viewings,
-  anything), with the AI's reply. needs_follow_up = the AI said the client will call back.
+  anything), with the AI's reply and `at` = the time of the question as mm:ss (the
+  transcript shows seconds). needs_follow_up = the AI said the client will call back
+  (including questions it did not understand).
+- agent_messages: everything the agent GAVE to pass on to the client (their name, phone
+  number, email, documents needed, a message). value = exactly as given (fix obvious
+  speech-to-text splitting of digits only if the AI's confirmation shows the digits).
 - follow_up_required: true if anything is unknown, any question needs a call back, or a
   viewing was offered. follow_up_reasons: short English reasons.
 - Write note, follow_up_reasons and summary in English; keep quotes in Japanese.

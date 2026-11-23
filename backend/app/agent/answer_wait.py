@@ -9,6 +9,7 @@ import asyncio
 import time
 
 from app.agent.live_session import LiveVoiceSession
+from app.agent.network_messages import is_network_message
 
 RING_TIMEOUT_S = 60  # give up if nobody answers
 GREETING_QUIET_S = 1.0  # agent finished their greeting when their text stops this long
@@ -18,15 +19,29 @@ class NoAnswer(RuntimeError):
     pass
 
 
+class NotReachable(RuntimeError):
+    """The line played a network announcement or voicemail instead of a person."""
+
+
 class CallSignals:
     """Filled in by handle_live as the call goes on."""
 
     def __init__(self) -> None:
         self.agent_spoke = asyncio.Event()
         self.last_agent_text = 0.0
+        self.heard = ""  # what the other side said before the AI opened
+        self.ai_said = ""  # everything the AI said (to notice its closing line)
+        self.last_ai_voice = time.monotonic()
 
-    def agent_text(self) -> None:
+    def ai_text(self, text: str) -> None:
+        self.ai_said += text
+
+    def ai_voice(self) -> None:
+        self.last_ai_voice = time.monotonic()
+
+    def agent_text(self, text: str = "") -> None:
         self.last_agent_text = time.monotonic()
+        self.heard += text
         self.agent_spoke.set()
 
 
@@ -40,5 +55,7 @@ async def open_call(
             raise NoAnswer(f"No answer after {RING_TIMEOUT_S} s.") from e
         while time.monotonic() - signals.last_agent_text < GREETING_QUIET_S:
             await asyncio.sleep(0.1)
+        if is_network_message(signals.heard):
+            raise NotReachable(f"Not reachable (recorded message): 「{signals.heard.strip()}」")
     await live.say(f"Open the call now by saying exactly this, then wait: {opening}")
     await asyncio.Event().wait()  # stay running; the call ends through the other loops

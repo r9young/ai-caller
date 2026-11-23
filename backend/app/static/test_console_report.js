@@ -12,13 +12,15 @@ function reportRow(key, a) {
 
 function showReport(r, folder) {
   const questions = r.agent_questions.map((q) =>
-    `<li>${esc(q.question)}${q.needs_follow_up ? " <b>→ call back</b>" : ""}</li>`).join("");
+    `<li>[${esc(q.at)}] ${esc(q.question)}${q.needs_follow_up ? " <b>→ call back</b>" : ""}</li>`).join("");
   const viewing = r.viewing.agent_offered
     ? `<p>Viewing offered${r.viewing.proposed_times.length ? ": " + esc(r.viewing.proposed_times.join(", ")) : ""}</p>` : "";
   $("report").innerHTML =
     Object.keys(LABELS).map((k) => reportRow(k, r[k])).join("") +
     `<p>${esc(r.summary)}</p>` + viewing +
     (questions ? `<div>The agent asked:</div><ul class="rlist">${questions}</ul>` : "") +
+    (r.agent_messages.length ? `<div>Messages from the agent:</div><ul class="rlist">${r.agent_messages
+      .map((m) => `<li>${esc(m.what)}: <b>${esc(m.value)}</b></li>`).join("")}</ul>` : "") +
     (r.follow_up_required ? `<div>Follow up:</div><ul class="rlist">${r.follow_up_reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "") +
     `<p class="rquote">sessions/${esc(folder)}/report.json</p>`;
   $("reportPanel").hidden = false;

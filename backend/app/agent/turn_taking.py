@@ -27,8 +27,6 @@ TURN_TAKING = """\
   unless they ask you to.
 
 # Clarity
-- If you did not catch what the agent said, ask politely: 「恐れ入ります、もう一度
-  おっしゃっていただけますでしょうか。」 Never guess what they meant.
 - If the agent asks you to repeat or did not understand, repeat it more slowly and
   clearly, in shorter sentences. You may be interrupted at any time; that is fine.
 """
