@@ -21,7 +21,7 @@ from app.agent.call_end import end_after_closing
 from app.agent.call_recording import CallRecording
 from app.agent.call_router import CallRouter
 from app.agent.conversation_loops import Emit, handle_live, send_levels, send_mic
-from app.agent.instructions import build_instructions, build_opening
+from app.agent.instructions import build_instructions
 from app.agent.live_config import live_config_from
 from app.agent.live_session import LiveVoiceSession
 from app.agent.mic_feed import MicFeed
@@ -50,7 +50,6 @@ class VoiceConversation:
         self._prop = prop
         booklet = load_booklet(settings.booklet_path)  # static client info (answer booklet)
         self._router.client_name = booklet.client_name
-        self._opening = build_opening(prop, booklet)
         self._config = live_config_from(settings, build_instructions(prop, booklet))
 
     async def run(self) -> None:
@@ -89,7 +88,7 @@ class VoiceConversation:
                     handle_live(
                         live, audio, emit, ai_level, recording.audio.write_ai, signals, router
                     ),
-                    open_call(live, self._opening, signals, self._wait_for_answer),
+                    open_call(live, signals, self._wait_for_answer),
                     end_after_closing(signals),  # finishing this ends the call
                     live_status(
                         recording.transcript,

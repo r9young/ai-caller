@@ -1,7 +1,9 @@
 """Step 5: the questions and the AI's instructions."""
 
-from app.agent.instructions import CLOSING, build_instructions, build_opening
+from app.agent.instructions import CLOSING, build_instructions
+from app.agent.opening import OPENING, property_introduction
 from app.agent.questions import QUESTIONS, Property
+from app.booklet.booklet import Booklet
 
 PROP = Property("シティハウス東京新橋", "712")
 
@@ -16,13 +18,14 @@ def test_property_is_spoken_naturally() -> None:
     assert Property("ハイツ").spoken() == "ハイツ"
 
 
-def test_opening_is_confident_and_asks_question_1() -> None:
-    assert build_opening(PROP) == (
-        "お忙しいところ失礼いたします。AIアシスタントです。"
-        "賃貸物件の件でお電話いたしました。物件は、シティハウス東京新橋の712号室です。"
-        "聞き取りにくいところがございましたら、いつでもお気軽におっしゃってください。"
-        "こちらの物件は、まだ募集中でしょうか。"
+def test_opening_asks_for_time_before_identifying_the_property() -> None:
+    assert OPENING == (
+        "お忙しいところ失礼いたします。賃貸物件の件でお電話したのですが、"
+        "今、少しお時間よろしいでしょうか。"
     )
+    script = build_instructions(PROP).split("# The call")[1]
+    intro = property_introduction(PROP, Booklet())
+    assert script.index(OPENING) < script.index(intro) < script.index(QUESTIONS[0].ja)
 
 
 def test_instructions_list_questions_in_order() -> None:
@@ -77,11 +80,11 @@ def test_listing_facts_are_in_the_instructions() -> None:
     assert "03-1234-5678" not in text  # the AI doesn't need the agency's number
 
 
-def test_opening_mentions_suumo_for_suumo_listings() -> None:
+def test_property_introduction_mentions_suumo_for_suumo_listings() -> None:
     from app.listings.listing import Listing
 
     prop = Property.from_listing(Listing(code="1", name="ハイツ", room="305"))
-    assert "物件は、SUUMOに掲載されている、ハイツの305号室です。" in build_opening(prop)
+    assert "SUUMOに掲載されているハイツの305号室" in property_introduction(prop, Booklet())
 
 
 def test_clarity_rules() -> None:
