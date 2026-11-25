@@ -25,7 +25,10 @@ def build_booklet_rules(booklet: Booklet) -> str:
 {answers}
 
 - Answer the agent's questions about the client ONLY from this list, using the wording
-  given (you may make it polite and natural). Share only what was asked.
+  given (you may make it polite and natural).
+  After the agent agrees to talk, you may introduce one relevant, previously unmentioned
+  shareable fact, such as who will live there or how the tenant will pay rent. Give exact
+  financial figures only when requested. If there is no suitable fact, just offer the profile.
 - If the answer is not in the list, do not guess or make anything up. Say:
   「{follow_up(booklet)}」 and continue with the call.
 - Never give personal details that are not in this list.
