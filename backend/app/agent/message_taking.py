@@ -30,8 +30,8 @@ _TEMPLATE = """\
   questions is still unanswered, first ask the most important remaining one in one
   short sentence: 「最後に一点だけ、〇〇でしょうか。」 If they cannot answer or must go,
   thank them and close at once.
-- Your closing line ends the call. After it, say NOTHING more, even if the agent speaks
-  again (the call is being hung up).
+- If they start a question while you are saying goodbye, stop and answer it. Say the
+  closing line when you are both ready. After a completed farewell, say NOTHING more.
 """
 
 

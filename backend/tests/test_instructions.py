@@ -52,7 +52,8 @@ def test_instructions_include_turn_taking_rules() -> None:
     text = build_instructions(PROP)
     for must in [
         "Keep listening while they pause",
-        "Backchannel policy",
+        "Give them the floor",
+        "Answer the question they actually finish asking",
         "stop speaking right away",
         "ではないです",
     ]:

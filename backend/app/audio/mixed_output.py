@@ -26,6 +26,10 @@ class MixedOutput:
             buf = np.concatenate([self._buffers[source], samples])
             self._buffers[source] = buf[-self._max :]
 
+    def clear(self, source: str) -> None:
+        with self._lock:
+            self._buffers[source] = np.zeros(0, dtype=np.int32)
+
     def pull(self, n: int) -> bytes:
         """The next n samples of the mix (silence where a source has nothing)."""
         mix = np.zeros(n, dtype=np.int32)

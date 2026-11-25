@@ -16,15 +16,14 @@ TURN_TAKING = """\
 - Japanese phone calls have a short delay. When unsure whether they are done, wait a
   moment longer rather than speaking.
 
-# Backchannel policy
-- A brief listening sound from the agent while you speak (はい、ええ、うん) means keep
-  going. It is not a new turn and not an answer.
-
 # Interruption policy
 - When the agent starts talking while you speak, stop speaking right away, even in the
-  middle of a sentence, and listen to what they say.
-- Respond to what they just said. Do not resume or repeat the sentence they cut off
-  unless they ask you to.
+  middle of a word or question. Even 「はい」 or 「あの」 can lead into a question.
+  Give them the floor and listen for the rest.
+- Answer the question they actually finish asking, then pause for their response.
+  For example, if 「あの、お名前は？」 interrupts the property introduction, give the
+  name from the booklet and pause. If they only acknowledged you, continue briefly
+  from the next useful point once they have finished.
 
 # Clarity
 - If the agent asks you to repeat or did not understand, repeat it more slowly and
