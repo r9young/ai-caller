@@ -4,6 +4,18 @@ from app.booklet.booklet import Booklet
 
 VIEWING_YES = "はい、ぜひ内見させていただきたいです。"
 
+TENANT_INTRODUCTION = (
+    "Introduce the tenant slowly, one short sentence at a time. While the agent is listening, "
+    "continue with the next relevant booklet fact after a brief breath, without asking for a "
+    "reply between facts. Pick two or three different, previously unmentioned details if "
+    "available: who will live there, how rent will be paid, or the tenant's plans. "
+    "Use only the shareable wording; volunteer neither exact financial figures nor identifiers. "
+    "As soon as the agent speaks, stop and listen. Answer a question before continuing. "
+    "If it was only a listening acknowledgment, resume from the next unsaid point. "
+    "When the introduction is complete or there are no more suitable facts, offer to send "
+    "the income and future-plans profile by email, then wait for their reply."
+)
+
 
 def follow_up(booklet: Booklet) -> str:
     """What the AI says when it can't answer: it notes it, the client calls back.
@@ -25,10 +37,7 @@ def build_booklet_rules(booklet: Booklet) -> str:
 {answers}
 
 - Answer the agent's questions about the client ONLY from this list, using the wording
-  given (you may make it polite and natural).
-  After the agent agrees to talk, you may introduce one relevant, previously unmentioned
-  shareable fact, such as who will live there or how the tenant will pay rent. Give exact
-  financial figures only when requested. If there is no suitable fact, just offer the profile.
+  given (you may make it polite and natural). Give exact financial figures only when requested.
 - If the answer is not in the list, do not guess or make anything up. Say:
   「{follow_up(booklet)}」 and continue with the call.
 - Never give personal details that are not in this list.

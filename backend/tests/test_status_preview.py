@@ -182,6 +182,54 @@ def test_failed_review_can_recover_during_the_same_pause(monkeypatch) -> None:
     asyncio.run(run())
 
 
+def test_prepares_after_property_introduction_but_waits_for_full_pause(monkeypatch) -> None:
+    from contextlib import suppress
+    from unittest.mock import AsyncMock, Mock
+
+    from app.agent.call_router import CallRouter
+
+    monkeypatch.setattr(status_loop, "CHECK_EVERY_S", 0.001)
+    monkeypatch.setattr(status_loop, "MIN_GAP_S", 60)
+    responses = [
+        StatusPreview(**DATA),
+        StatusPreview(**(DATA | {"quiet_action": "offer_profile", "permission_quote": "どうぞ"})),
+    ]
+    review = Mock(side_effect=responses)
+    monkeypatch.setattr(status_loop, "preview", review)
+    full_pause = asyncio.Event()
+    quiet = NS(
+        router=CallRouter(),
+        ready=lambda *, preparing=False: preparing or full_pause.is_set(),
+        say=AsyncMock(),
+    )
+    log = TranscriptLog()
+    log.add("ai", "お時間よろしいでしょうか。")
+    log.add("agent", "どうぞ。")
+    statuses = asyncio.Queue()
+
+    async def run() -> None:
+        task = asyncio.create_task(
+            status_loop.live_status(log, statuses.put, "ハイツ", "x", object, quiet)
+        )
+        try:
+            async with asyncio.timeout(2):
+                await statuses.get()
+                log.add("ai", "ハイツについてです。まだ募集中でしょうか。")
+                await statuses.get()  # new review during the normal 60-second throttle
+                quiet.say.assert_not_awaited()
+                full_pause.set()
+                while not quiet.say.await_count:
+                    await asyncio.sleep(0.001)
+            quiet.say.assert_awaited_once_with("offer_profile")
+            assert review.call_count == 2
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+    asyncio.run(run())
+
+
 def test_each_side_needs_time_to_finish_before_a_cue() -> None:
     from unittest.mock import Mock
 

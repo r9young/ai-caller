@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass
 
 from app.agent.answer_wait import CallSignals
+from app.agent.booklet_rules import TENANT_INTRODUCTION
 from app.agent.call_router import CallRouter
 from app.agent.live_session import LiveVoiceSession
 from app.audio.speaker_output import SpeakerOutput
@@ -11,11 +12,7 @@ from app.extraction.status_preview import QuietAction
 
 QUIET_S = 8.0
 _CUES = {
-    "offer_profile": (
-        "Use at most two short Japanese sentences. Introduce one brief, previously unmentioned "
-        "shareable tenant fact from the booklet. Then ask 「収入や今後の予定をまとめた資料を"
-        "メールでお送りしてもよろしいでしょうか。」 and wait."
-    ),
+    "offer_profile": TENANT_INTRODUCTION,
     "ask_email": "The agent agreed to email. Ask for their destination email address and listen.",
     "arrange_line": (
         "The agent chose LINE. Ask them to send the add-friend link by SMS to the client's "
@@ -35,14 +32,16 @@ class QuietFollowup:
     router: CallRouter
     speaker: SpeakerOutput
 
-    def ready(self) -> bool:
+    def ready(self, *, preparing: bool = False) -> bool:
+        # A review can run while the agent still has time to answer.
+        quiet_s = min(2.0, QUIET_S) if preparing else QUIET_S
         last_activity = max(
             self.signals.last_agent_text, self.signals.last_ai_voice, self.router.last_agent_voice
         )
         return (
             self.router.ai_to_call
-            and time.monotonic() - last_activity >= QUIET_S
-            and not self.speaker.is_active(tail_ms=int(QUIET_S * 1000))
+            and time.monotonic() - last_activity >= quiet_s
+            and not self.speaker.is_active(tail_ms=int(quiet_s * 1000))
         )
 
     async def say(self, action: QuietAction) -> None:

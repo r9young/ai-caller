@@ -64,6 +64,24 @@ def test_instructions_ask_for_a_slow_pace() -> None:
     assert "Speak slowly, calmly and clearly" in build_instructions(PROP)
 
 
+def test_profile_pacing_applies_to_a_natural_turn_and_a_quiet_followup() -> None:
+    import asyncio
+    from unittest.mock import AsyncMock, Mock
+
+    from app.agent.answer_wait import CallSignals
+    from app.agent.booklet_rules import TENANT_INTRODUCTION
+    from app.agent.call_router import CallRouter
+    from app.agent.quiet_followup import QuietFollowup
+
+    live = AsyncMock()
+    quiet = QuietFollowup(live, CallSignals(), CallRouter(), Mock())
+    asyncio.run(quiet.say("offer_profile"))
+    cue = live.say.await_args.args[0]
+    assert TENANT_INTRODUCTION in build_instructions(PROP) and TENANT_INTRODUCTION in cue
+    assert "without asking for a reply between facts" in cue
+    assert "stop and listen" in cue and "wait for their reply" in cue
+
+
 def test_listing_facts_are_in_the_instructions() -> None:
     from app.listings.listing import Agency, Listing
 
