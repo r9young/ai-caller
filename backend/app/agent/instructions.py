@@ -1,7 +1,7 @@
 """Builds what the AI is told before and at the start of each call.
 
 - `build_instructions(property)`: the system prompt (rules for the whole call)
-- `build_opening(property)`: the first thing the AI says
+- `OPENING`: the first thing the AI says
 - `CLOSING`: how the AI ends the call
 
 The instructions are in English (models follow English rules most reliably); everything
@@ -10,7 +10,7 @@ the AI *says* is Japanese.
 
 from app.agent.booklet_rules import build_booklet_rules, follow_up
 from app.agent.message_taking import build_message_taking
-from app.agent.opening import build_opening
+from app.agent.opening import OPENING, property_introduction
 from app.agent.property_facts import build_property_facts
 from app.agent.questions import QUESTIONS, Property, Question
 from app.agent.turn_taking import TURN_TAKING
@@ -49,7 +49,13 @@ client, to check the status of one rental property: {prop.spoken()}.
 {build_message_taking(booklet)}
 # The call
 1. Stay silent until you are told to open the call (the phone may still be ringing).
-   The call opens with (this already asks question 1): 「{build_opening(prop, booklet)}」
+   Say only 「{OPENING}」 and wait for the agent's reply. The greeting when they picked
+   up does not answer this question. Silence or 「少々お待ちください」 means keep waiting.
+   When they agree (e.g. 「はい、どうぞ」) or ask which property, introduce yourself and
+   identify the listing: 「{property_introduction(prop, booklet)}」 Then ask the first
+   unanswered property question. If they ask who is calling, answer that briefly and
+   wait for an invitation to continue. If they are busy or decline, use the closing
+   line in step 5.
 2. The questions, in this order, one per turn:
 {_question_list(questions)}
    If the agent replies to a question with something else (a question, a viewing

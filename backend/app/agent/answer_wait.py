@@ -10,6 +10,7 @@ import time
 
 from app.agent.live_session import LiveVoiceSession
 from app.agent.network_messages import is_network_message
+from app.agent.opening import OPENING
 
 RING_TIMEOUT_S = 60  # give up if nobody answers
 GREETING_QUIET_S = 1.0  # agent finished their greeting when their text stops this long
@@ -46,7 +47,7 @@ class CallSignals:
 
 
 async def open_call(
-    live: LiveVoiceSession, opening: str, signals: CallSignals, wait_for_answer: bool
+    live: LiveVoiceSession, signals: CallSignals, wait_for_answer: bool
 ) -> None:
     if wait_for_answer:
         try:
@@ -57,5 +58,5 @@ async def open_call(
             await asyncio.sleep(0.1)
         if is_network_message(signals.heard):
             raise NotReachable(f"Not reachable (recorded message): 「{signals.heard.strip()}」")
-    await live.say(f"Open the call now by saying exactly this, then wait: {opening}")
+    await live.say(f"Say only this, then stop and wait for the agent's reply: {OPENING}")
     await asyncio.Event().wait()  # stay running; the call ends through the other loops
