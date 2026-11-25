@@ -37,6 +37,16 @@ Rules (most important first):
 - agent_messages: everything the agent GAVE to pass on to the client (their name, phone
   number, email, documents needed, a message). value = exactly as given (fix obvious
   speech-to-text splitting of digits only if the AI's confirmation shows the digits).
+- Include the agent's name, agency/branch and each usable contact they actually provided
+  in agent_messages. Use the corrected spelling or digits when clarified. The client's
+  mobile supplied for SMS, the client's email, and a listing's phone are not agent-provided
+  contact details. A promise to send a LINE link is a message, not a received link.
+- In the summary state where the agent agreed the client can send their profile, or what
+  is still pending. A callback number alone does not establish a document destination.
+  Record an offer to send a profile as an offer until delivery is confirmed. If the agent
+  agreed to text a LINE link, mark follow_up_required and include "Awaiting LINE link
+  by SMS" until receipt is confirmed. If no usable contact was obtained, record why
+  if known. Record who agreed to check or respond; keep the viewing pending unless confirmed.
 - operator_questions: the client's typed private instructions (CLIENT lines starting with
   "[instruction]"), as written. They were never heard by the agent.
 - follow_up_required: true if anything is unknown, any question needs a call back, or a

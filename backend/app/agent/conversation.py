@@ -26,6 +26,7 @@ from app.agent.live_config import live_config_from
 from app.agent.live_session import LiveVoiceSession
 from app.agent.mic_feed import MicFeed
 from app.agent.questions import Property
+from app.agent.quiet_followup import QuietFollowup
 from app.agent.run_together import run_until_first_done
 from app.agent.status_loop import live_status
 from app.audio.device_select import select_devices
@@ -96,6 +97,7 @@ class VoiceConversation:
                         self._prop.spoken(),
                         self._settings.openai_report_model,
                         lambda: OpenAI(api_key=self._config.api_key),
+                        QuietFollowup(live, signals, router, audio.speaker),
                     ),
                 )
                 await emit({"type": "info", "message": "The AI ended the call. Hang up in Zoom."})
