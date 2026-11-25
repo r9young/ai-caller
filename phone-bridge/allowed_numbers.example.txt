@@ -1,0 +1,4 @@
+# Numbers phone-bridge may dial. Copy to allowed_numbers.txt (git-ignored) and edit.
+# One number per line; spaces, hyphens and a +81 prefix are fine. '#' starts a comment.
+#
+# 03-XXXX-XXXX   # who this is and why it's OK to call
