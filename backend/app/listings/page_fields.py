@@ -1,8 +1,9 @@
 """Generic helpers for reading listing pages: label/value tables, yen, m²."""
 
 import re
+import unicodedata
 
-from bs4 import BeautifulSoup, Tag
+from bs4 import Tag
 
 
 def text(node: Tag | None) -> str:
@@ -12,7 +13,7 @@ def text(node: Tag | None) -> str:
     return re.sub(r"\s+", " ", node.get_text("", strip=True)).strip()
 
 
-def table_pairs(soup: BeautifulSoup, selector: str) -> dict[str, Tag]:
+def table_pairs(soup: Tag, selector: str) -> dict[str, Tag]:
     """{label: value cell} for every <th>/<td> pair in the matching tables."""
     pairs: dict[str, Tag] = {}
     for table in soup.select(selector):
@@ -25,7 +26,7 @@ def table_pairs(soup: BeautifulSoup, selector: str) -> dict[str, Tag]:
 
 def yen(value: str) -> int | None:
     """'17.4万円' -> 174000, '15000円' -> 15000, '-' -> None."""
-    value = value.replace(",", "").replace("\xa0", " ")
+    value = unicodedata.normalize("NFKC", value).replace(",", "")
     if m := re.search(r"([\d.]+)\s*万円", value):
         return round(float(m.group(1)) * 10_000)
     if m := re.search(r"(\d+)\s*円", value):
@@ -35,5 +36,5 @@ def yen(value: str) -> int | None:
 
 def square_metres(value: str) -> float | None:
     """'30.21m2' -> 30.21."""
-    m = re.search(r"([\d.]+)\s*m", value)
+    m = re.search(r"([\d.]+)\s*m", unicodedata.normalize("NFKC", value))
     return float(m.group(1)) if m else None

@@ -37,8 +37,21 @@ input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid 
 .turn.err .who, .turn.err .text { color: var(--err); font-size: 13px; }
 .empty { color: var(--muted); }
 .listing .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-#listingUrl { flex: 1; min-width: 320px; }
+#listingUrl { flex: 1; min-width: min(250px, 100%); }
 #listingCard { margin-top: 12px; display: grid; gap: 8px; }
+#listingCard[hidden], #listingNotice:empty, #listingMissing:empty { display: none; }
+#listingNotice { margin-top: 8px; }
+#listingSource { color: #91bcff; font-size: 13px; justify-self: start; }
+#listingMissing { color: var(--warn); font-size: 13px; }
+.listing-sections summary { cursor: pointer; font-size: 14px; }
+#listingDetails { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr)); gap: 14px 24px;
+  max-height: min(50vh, 510px); overflow: auto; padding-right: 8px; margin-top: 8px; }
+#listingDetails section { border-top: 1px solid var(--line); min-width: 0; }
+#listingDetails h3 { font-size: 14px; margin: 10px 0; }
+#listingDetails dl { display: grid; grid-template-columns: minmax(65px, 32%) 1fr; gap: 5px 10px; font-size: 13px; margin: 0; }
+#listingDetails dt { color: var(--muted); }
+#listingDetails dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+#savedListings { max-width: 100%; min-width: 0; }
 #listingCard label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
 #readListing, #saveListing { background: #3a3f4a; color: var(--text); }
 select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
