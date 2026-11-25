@@ -6,14 +6,19 @@ GET  /listings        saved listings, newest first
 GET  /listings/{code} one saved listing
 """
 
+import logging
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Request
+from openai import OpenAIError
 from pydantic import BaseModel
 
+from app.listings.ai_reader import read_notes
 from app.listings.listing import Listing
 from app.listings.listing_store import ListingStore
 from app.listings.suumo_fetch import FetchError, fetch
 from app.listings.suumo_parse import parse
-from app.listings.suumo_url import NotASuumoListing
+from app.listings.suumo_url import NotASuumoListing, agency_code
 
 router = APIRouter(prefix="/listings", tags=["listings"])
 
@@ -25,6 +30,7 @@ class ReadRequest(BaseModel):
 class ReadResponse(BaseModel):
     listing: Listing
     missing: list[str]
+    ai_status: Literal["read", "unavailable"]
 
 
 def store(request: Request) -> ListingStore:
@@ -32,15 +38,28 @@ def store(request: Request) -> ListingStore:
 
 
 @router.post("/read")
-def read(body: ReadRequest) -> ReadResponse:  # sync: runs in a worker thread (network I/O)
+def read(body: ReadRequest, request: Request) -> ReadResponse:
     try:
         url, html = fetch(body.url)
     except (NotASuumoListing, FetchError) as e:
         raise HTTPException(400, str(e)) from e
     listing = parse(html, url)
-    if not listing.name:
+    if not listing.name or not listing.code:
         raise HTTPException(422, "Could not read this page as a SUUMO listing.")
-    return ReadResponse(listing=listing, missing=listing.missing())
+    requested_code = agency_code(url)
+    if requested_code and listing.code != requested_code:
+        raise HTTPException(422, "SUUMO returned a different listing code from the pasted link.")
+    settings = request.app.state.settings
+    status = "unavailable"
+    if settings.openai_api_key:
+        try:
+            listing.page_notes = read_notes(listing, settings)
+            status = "read"
+        except (OpenAIError, ValueError):
+            logging.getLogger(__name__).warning(
+                "AI reading unavailable for listing %s", listing.code
+            )
+    return ReadResponse(listing=listing, missing=listing.missing(), ai_status=status)
 
 
 @router.post("")

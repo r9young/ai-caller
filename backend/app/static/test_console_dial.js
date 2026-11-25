@@ -18,6 +18,6 @@ $("dial").onclick = async () => {
   } catch (e) {
     addTurn("err", "call", e.message);
   } finally {
-    setTimeout(() => ($("dial").disabled = false), 3000);
+    setTimeout(() => syncCallButtons(state), 3000);
   }
 };

@@ -7,11 +7,15 @@ const esc = (text) => {
 };
 let lastTurn = null; // the transcript line currently being extended
 
+function syncCallButtons(sessionState) {
+  $("start").disabled = $("dial").disabled = sessionState !== "idle" || listingPending;
+}
+
 function showState(msg) {
   const state = msg.state;
   $("status").textContent = state;
   $("status").className = "badge " + state;
-  $("start").disabled = $("dial").disabled = state !== "idle";
+  syncCallButtons(state);
   $("stop").disabled = !(state === "running" || state === "connecting");
   $("propertyName").disabled = $("room").disabled = state !== "idle";
   if (state === "running") {

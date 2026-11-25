@@ -15,10 +15,11 @@
 
   <section class="panel listing">
     <div class="row">
-      <input id="listingUrl" placeholder="Paste a SUUMO listing link (suumo.jp/chintai/jnc_...)">
+      <input id="listingUrl" aria-label="SUUMO listing URL" placeholder="Paste a SUUMO rental listing link">
       <button id="readListing">Read</button>
       <select id="savedListings"><option value="">Saved properties…</option></select>
     </div>
+    <div id="listingNotice" class="summary" role="status"></div>
     <div id="listingCard" hidden>
       <div class="row">
         <label>Building <input id="lName"></label>
@@ -27,6 +28,12 @@
         <button id="saveListing">Save &amp; use</button>
       </div>
       <div id="listingSummary" class="summary"></div>
+      <div id="listingMissing" class="warn"></div>
+      <a id="listingSource" target="_blank" rel="noopener noreferrer" hidden>Open original SUUMO listing</a>
+      <details open class="listing-sections">
+        <summary>Listing details</summary>
+        <div id="listingDetails"></div>
+      </details>
     </div>
   </section>
 

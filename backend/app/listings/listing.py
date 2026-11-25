@@ -5,6 +5,7 @@ the call: the agency phone number to dial, and the property details the AI talks
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +14,13 @@ class Agency(BaseModel):
     name: str = ""
     phone: str = ""  # the number Zoom dials, e.g. 03-6435-0195
     address: str = ""
+    hours: str = ""
+
+
+class PageNote(BaseModel):
+    topic: Literal["費用", "入居条件", "設備", "契約", "周辺環境"]
+    source: str  # section or table label on this listing
+    quote: str
 
 
 class Listing(BaseModel):
@@ -30,6 +38,12 @@ class Listing(BaseModel):
     stations: list[str] = Field(default_factory=list)
     building_type: str = ""
     built: str = ""  # 築年数, e.g. 築3年
+    costs: dict[str, str] = Field(default_factory=dict)
+    unit_details: dict[str, str] = Field(default_factory=dict)
+    terms: dict[str, str] = Field(default_factory=dict)
+    amenities: list[str] = Field(default_factory=list)
+    highlights: list[str] = Field(default_factory=list)
+    page_notes: list[PageNote] = Field(default_factory=list)
     agency: Agency = Field(default_factory=Agency)
     updated_on: str = ""  # 情報更新日 on SUUMO
     fetched_at: datetime | None = None
