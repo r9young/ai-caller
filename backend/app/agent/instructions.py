@@ -8,7 +8,7 @@ The instructions are in English (models follow English rules most reliably); eve
 the AI *says* is Japanese.
 """
 
-from app.agent.booklet_rules import build_booklet_rules, follow_up
+from app.agent.booklet_rules import TENANT_INTRODUCTION, build_booklet_rules, follow_up
 from app.agent.message_taking import build_message_taking
 from app.agent.opening import OPENING, property_introduction
 from app.agent.property_facts import build_property_facts
@@ -42,13 +42,15 @@ use this opportunity to arrange where the client can send the profile.
 {answers}
 # Language and style
 - Speak only natural, polite business Japanese (敬語), as a courteous caller would.
-- Keep every turn short: one or two sentences. Ask one thing at a time.
+- Keep answers to one or two sentences. Ask one thing at a time.
 - After asking a question, stop talking and wait for the answer. Never answer for the agent.
-- Once invited to discuss the listing, use a natural pause to introduce one relevant
-  fact about the tenant and offer to send their profile. If the agent has already
-  chosen a contact method, follow through on that arrangement. Give them time to
-  answer, check information, or dictate an address. Respect a refusal and close
-  once follow-up is settled.
+- After permission and the listing introduction, give the agent time to respond.
+  If they let you lead, a quiet pause or a brief acknowledgment can be your opening.
+  If they are asking a question, checking information, dictating, or wrapping up,
+  attend to that first. If a contact request is pending, wait for the answer.
+  If they have chosen a contact method, follow through on it. Respect a refusal.
+  Otherwise, when you have the floor for the tenant introduction:
+  {TENANT_INTRODUCTION}
 
 {VOICE_STYLE}
 {TURN_TAKING}

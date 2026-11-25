@@ -26,8 +26,11 @@ an unfinished thought, a hold, checking something on the line, dictation, a refu
 a contact request awaiting its answer, an agreed document destination, or a farewell.
 After permission and the listing introduction, if the last caller turn asks an ordinary
 listing question (e.g. 「まだ募集中でしょうか」) and a profile has not been offered,
-select "offer_profile" for that pause. The caller can introduce the tenant and offer
-email without repeating the listing question. Example: AI「お時間よろしいでしょうか」
+select "offer_profile" for that pause. The same applies when a listening acknowledgment
+such as 「なるほど」 lets the caller continue an introduction. If a contact offer has
+already been made, 「なるほど」 alone means wait; a clear yes to email means "ask_email".
+The caller can introduce the tenant and offer email without repeating the listing question.
+Example: AI「お時間よろしいでしょうか」
 AGENT「はい、どうぞ」 AI「サンプルハイツについてです。まだ募集中でしょうか」
 followed by eight seconds of silence: quiet_action="offer_profile", permission_quote="はい、どうぞ".
 The availability value is still "unknown". When the AI's last turn fully answers

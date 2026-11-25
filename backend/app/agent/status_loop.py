@@ -13,7 +13,7 @@ from app.extraction.status_preview import QuietAction, preview
 from app.transcript.transcript_log import TranscriptLog, Turn
 
 CHECK_EVERY_S = 2.0
-MIN_GAP_S = 15.0  # at most one update per 15 s (each one is a model call)
+MIN_GAP_S = 15.0  # throttle routine reviews and failed requests
 
 
 async def live_status(
@@ -28,26 +28,33 @@ async def live_status(
     reviewed: list[Turn] = []
     action: QuietAction = "wait"
     handled = 0  # at most one unsolicited cue before new words from the agent
+    prepared_for = 0
     while True:
         await asyncio.sleep(CHECK_EVERY_S)
         turns = transcript.turns
         agent_chars = sum(len(t.text) for t in turns if t.speaker == "agent")
-        # The AI sometimes replies while the review is in flight. Re-evaluate that
-        # changed conversation on a genuine lull, using the normal request throttle.
+        # The caller may finish its answer after the last review was requested.
         needs_review = False
         if quiet:
             try:
                 if quiet.router.ai_private:
                     handled = agent_chars  # handback has its own cue; wait for fresh agency speech
-                elif agent_chars > handled and quiet.ready():
-                    needs_review = turns != reviewed
-                    if not needs_review and action != "wait":
+                elif agent_chars > handled:
+                    if turns != reviewed:
+                        needs_review = quiet.ready(preparing=True)
+                    elif action != "wait" and quiet.ready():
                         handled = agent_chars
                         await quiet.say(action)
             except Exception:
                 handled = agent_chars
                 logging.getLogger(__name__).exception("Quiet-call follow-up failed")
-        if (agent_chars == seen and not needs_review) or time.monotonic() - last < MIN_GAP_S:
+        if agent_chars == seen and not needs_review:
+            continue
+        # Allow one early review of the caller's updated reply per agency turn.
+        # Delivery still needs the full silence interval and the same transcript.
+        if needs_review and reviewed and agent_chars == seen and prepared_for != agent_chars:
+            prepared_for = agent_chars
+        elif time.monotonic() - last < MIN_GAP_S:
             continue
         seen, last, reviewed, action = agent_chars, time.monotonic(), turns, "wait"
         try:
