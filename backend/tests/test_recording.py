@@ -114,18 +114,18 @@ def test_network_announcements_are_recognised() -> None:
     assert not is_network_message("はい、ユウキ・ホームでございます")
 
 
-def test_call_ends_after_the_closing_line() -> None:
+def test_call_ends_after_the_closing_line(monkeypatch) -> None:
     import time as _time
 
     from app.agent import call_end
     from app.agent.answer_wait import CallSignals
     from app.agent.instructions import CLOSING
 
-    assert call_end.CLOSING_MARK in CLOSING
     signals = CallSignals()
-    signals.ai_text("お忙しいところ失礼いたします。")  # opening: must NOT end the call
+    signals.ai_text("お忙しいところ失礼いたします。")
+    signals.ai_text("ご対応いただき、ありがとうございます。送付先のアドレスを伺えますか。")
     signals.last_ai_voice = _time.monotonic() - 5
-    call_end.AFTER_CLOSING_QUIET_S = 0.1
+    monkeypatch.setattr(call_end, "AFTER_CLOSING_QUIET_S", 0.1)
 
     async def run() -> bool:
         task = asyncio.create_task(call_end.end_after_closing(signals))

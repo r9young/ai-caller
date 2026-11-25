@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 from app.agent import conversation
+from app.agent.call_audio import CallAudio
 from app.agent.questions import Property
 from app.audio.devices import AudioDevice
 from app.config import Settings
@@ -44,7 +45,7 @@ def test_a_call_starts_runs_and_saves(tmp_path: Path, monkeypatch) -> None:
 
     @contextmanager
     def fake_audio(*args, **kwargs):
-        yield NS(speaker=speaker, gate=None, operator=None)
+        yield CallAudio(speaker=speaker, gate=None, operator=None)
 
     monkeypatch.setattr(conversation, "select_devices", lambda s: (dev, dev))
     monkeypatch.setattr(conversation, "call_audio", fake_audio)

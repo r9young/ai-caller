@@ -73,8 +73,15 @@ async def handle_live(
 ) -> None:
     async for event in live.events():
         if isinstance(event, AiAudio):
+            yielding = (
+                audio.interruption
+                and (router is None or router.ai_to_call)
+                and audio.interruption.suppress_output(event.pcm)
+            )
             if record:
-                record(event.pcm)  # keep Live's silence too, so both sides stay in time
+                record(bytes(len(event.pcm)) if yielding else event.pcm)
+            if yielding:
+                continue  # the mic and Live's transcript stream keep running
             # Live streams silence between turns; only play real sound so the
             # half-duplex mic gate can see when the AI is really talking.
             if not is_silent(event.pcm):
@@ -86,9 +93,9 @@ async def handle_live(
                     audio.operator.headset.write("ai", event.pcm)  # operator hears the AI
                 ai_level["ai"] = max(ai_level["ai"], level(event.pcm))
         elif isinstance(event, AiTranscriptDelta):
-            if signals:
-                signals.ai_text(event.text)
             private = router is not None and router.ai_private  # jumped in / paused
+            if signals and not private:
+                signals.ai_text(event.text)
             speaker = "ai_private" if private else "ai"
             await emit({"type": "transcript", "speaker": speaker, "text": event.text})
         elif isinstance(event, AgentTranscriptDelta):
