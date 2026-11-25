@@ -11,6 +11,8 @@ call to sessions/<folder>/ (see call_recording.py), and reports through `emit(me
 
 import asyncio
 
+from openai import OpenAI
+
 from app.agent.after_call import finish_call
 from app.agent.answer_wait import CallSignals, open_call
 from app.agent.call_audio import call_audio
@@ -94,7 +96,7 @@ class VoiceConversation:
                         emit,
                         self._prop.spoken(),
                         self._settings.openai_report_model,
-                        self._openai,
+                        lambda: OpenAI(api_key=self._config.api_key),
                     ),
                 )
                 await emit({"type": "info", "message": "The AI ended the call. Hang up in Zoom."})
