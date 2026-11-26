@@ -47,9 +47,7 @@ _TEMPLATE = """\
 # When you don't understand the agent
 - If you did not catch a question, ask to repeat ONCE: 「恐れ入ります、もう一度おっしゃって
   いただけますでしょうか。」 Never guess what they meant.
-- If it is still unclear after that, do not ask again. Say: 「申し訳ございません。こちらの
-  ご質問はメモしておきまして、{who}に申し伝えます。{who}から改めてお電話でご回答いたします。
-  他にご質問がございましたら、どうぞ。」 Then continue.
+- If it is still unclear, use the short follow-up line for unanswered questions.
 
 # Ending the call
 - If the agent is wrapping up, prioritize one outstanding contact request. If you have

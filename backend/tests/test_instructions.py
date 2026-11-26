@@ -108,6 +108,16 @@ def test_property_introduction_mentions_suumo_for_suumo_listings() -> None:
     assert "SUUMOに掲載されているハイツの305号室" in property_introduction(prop)
 
 
+def test_missing_room_number_still_supplies_area_and_rent_for_agent_questions() -> None:
+    from app.listings.listing import Listing
+
+    listing = Listing(name="ハイツ", floor="10階", size_m2=20.92, rent_yen=116000)
+    text = build_instructions(Property.from_listing(listing))
+    assert "- 部屋番号:" not in text
+    assert "- 専有面積: 20.92㎡" in text and "- 賃料: 11.6万円" in text
+    assert "give any known parts first" in text
+
+
 def test_clarity_rules() -> None:
     assert "もう一度" in build_instructions(PROP)
 
@@ -126,5 +136,5 @@ def test_unclear_questions_are_deferred_and_closing_ends() -> None:
 
     text = build_instructions(PROP, Booklet(client_name="橋本"))
     assert "ask to repeat ONCE" in text
-    assert "橋本から改めてお電話でご回答いたします" in text
+    assert text.count("メモして、後ほどお答えします。ほかにご質問はありますか。") == 1
     assert "say NOTHING more" in text

@@ -17,18 +17,6 @@ TENANT_INTRODUCTION = (
 )
 
 
-def follow_up(booklet: Booklet) -> str:
-    """What the AI says when it can't answer: it notes it, the client calls back.
-
-    The client is named without 様 (own side, speaking to an outside party).
-    """
-    who = booklet.client_name or "担当の者"
-    return (
-        f"かしこまりました。メモしておきまして、{who}に申し伝えます。"
-        f"{who}から改めてお電話でご連絡いたします。"
-    )
-
-
 def build_booklet_rules(booklet: Booklet) -> str:
     known = booklet.for_ai()
     answers = "\n".join(f"- {topic}: {said}" for topic, said in known) or "- (none yet)"
@@ -38,13 +26,10 @@ def build_booklet_rules(booklet: Booklet) -> str:
 
 - Answer the agent's questions about the client ONLY from this list, using the wording
   given (you may make it polite and natural). Give exact financial figures only when requested.
-- If the answer is not in the list, do not guess or make anything up. Say:
-  「{follow_up(booklet)}」 and continue with the call.
 - Never give personal details that are not in this list.
 
 # Viewing (内見)
 - If the agent asks whether the client wants to view the property, ALWAYS answer yes:
   「{VIEWING_YES}」
-- Do not agree to a specific date or time yourself. If they propose or ask for one,
-  say 「{follow_up(booklet)}」
+- Leave specific viewing dates and times for the client to confirm.
 """

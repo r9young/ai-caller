@@ -36,7 +36,7 @@ class AgentQuestion(BaseModel):
     at: str  # when in the call, mm:ss (from the transcript), to find it in the recording
     question: str  # what the agent asked (their words)
     ai_reply: str  # what the AI answered
-    needs_follow_up: bool  # True if the AI promised the client will call back
+    needs_follow_up: bool  # The caller owes a later answer.
 
 
 class AgentMessage(BaseModel):

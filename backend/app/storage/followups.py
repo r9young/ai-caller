@@ -1,6 +1,6 @@
 """Which of a call's open questions are done: sessions/<id>/followups.json.
 
-A question is "open" when the report says the AI promised a call back
+A question is "open" when the report says the caller owes an answer
 (agent_questions[i].needs_follow_up) and it hasn't been resolved here yet.
 """
 

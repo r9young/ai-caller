@@ -15,7 +15,7 @@ function showReport(r, folder) {
   r = { agent_questions: [], agent_messages: [], follow_up_reasons: [], summary: "", ...r };
   r.viewing = { agent_offered: false, proposed_times: [], ...(r.viewing || {}) };
   const questions = r.agent_questions.map((q) =>
-    `<li>${q.at ? `[${esc(q.at)}] ` : ""}${esc(q.question)}${q.needs_follow_up ? " <b>→ call back</b>" : ""}</li>`).join("");
+    `<li>${q.at ? `[${esc(q.at)}] ` : ""}${esc(q.question)}${q.needs_follow_up ? " <b>→ follow up</b>" : ""}</li>`).join("");
   const viewing = r.viewing.agent_offered
     ? `<p>Viewing offered${r.viewing.proposed_times.length ? ": " + esc(r.viewing.proposed_times.join(", ")) : ""}</p>` : "";
   $("report").innerHTML =

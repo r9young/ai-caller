@@ -32,8 +32,8 @@ Rules (most important first):
 - "conditional" for foreign applicants = accepted only with conditions (explain in note).
 - agent_questions: every question the agent asked the AI (about the client, viewings,
   anything), with the AI's reply and `at` = the time of the question as mm:ss (the
-  transcript shows seconds). needs_follow_up = the AI said the client will call back
-  (including questions it did not understand).
+  transcript shows seconds). Set needs_follow_up when the caller promised a later answer,
+  including a callback. If some parts were answered, identify only what is still owed.
 - agent_messages: everything the agent GAVE to pass on to the client (their name, phone
   number, email, documents needed, a message). value = exactly as given (fix obvious
   speech-to-text splitting of digits only if the AI's confirmation shows the digits).

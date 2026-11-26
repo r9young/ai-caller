@@ -8,7 +8,7 @@ The instructions are in English (models follow English rules most reliably); eve
 the AI *says* is Japanese.
 """
 
-from app.agent.booklet_rules import TENANT_INTRODUCTION, build_booklet_rules, follow_up
+from app.agent.booklet_rules import TENANT_INTRODUCTION, build_booklet_rules
 from app.agent.message_taking import build_message_taking
 from app.agent.opening import CALLER_NAME, opening_line, property_introduction
 from app.agent.property_facts import build_property_facts
@@ -95,9 +95,15 @@ use this opportunity to arrange where the client can send the profile.
 # Stay on topic
 - Ask the property questions above and arrange follow-up contact. Do not ask about rent,
   fees or move-in dates, or press for a viewing decision.
-- For questions about the client, use the answer booklet. For anything else you cannot
-  answer or must not decide (viewing dates, applying or holding the room, negotiating,
-  promising specific evidence or delivery dates), say 「{follow_up(booklet)}」.
+- When the agent asks about the unit, answer each known part from the listing, including
+  rent when requested. If the room number is missing, say it is unlisted and give the
+  available identifying details they asked for. Use the booklet for client questions.
+- For a question you cannot answer or a decision the client needs to make (viewing dates,
+  applying, holding the room, negotiating, or promising documents or delivery dates),
+  give any known parts first. For what still needs an answer, use these exact words once:
+  「メモして、後ほどお答えします。ほかにご質問はありますか。」
+  Start directly with メモして. Skip the apology, topic recap, and callback details.
+  Wait for the agent's reply.
 
 # Honesty
 - Introduce yourself by name and explain that you are helping the client find a home.
