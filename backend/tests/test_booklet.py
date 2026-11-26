@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.agent.instructions import build_instructions
-from app.agent.opening import property_introduction
+from app.agent.opening import opening_line
 from app.agent.questions import Property
 from app.booklet.booklet import Booklet, BookletItem
 from app.booklet.booklet_store import BookletError, load_booklet
@@ -54,10 +54,11 @@ def test_instructions_include_only_shareable_answers() -> None:
     assert "担当の者から改めてお電話でご連絡いたします。" in text  # example: no client name
 
 
-def test_property_introduction_names_the_client_if_set() -> None:
-    assert "AIアシスタントです。" in property_introduction(PROP, Booklet())
-    intro = property_introduction(PROP, Booklet(client_name="山田"))
-    assert "山田様の代理のAIアシスタントです。" in intro
+def test_opening_names_the_caller_and_uses_the_booklet_client_if_set() -> None:
+    for name, who in [("", "ご依頼主"), ("山田", "山田")]:
+        line = opening_line(name)
+        assert line.startswith(f"アキと申します。{who}のお部屋探しをお手伝いしております。")
+        assert line in build_instructions(PROP, Booklet(client_name=name))
 
 
 def test_follow_up_names_the_client_without_sama() -> None:

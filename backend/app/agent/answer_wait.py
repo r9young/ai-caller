@@ -11,7 +11,7 @@ import time
 from app.agent.call_router import CallRouter
 from app.agent.live_session import LiveVoiceSession
 from app.agent.network_messages import is_network_message
-from app.agent.opening import OPENING
+from app.agent.opening import opening_line
 
 RING_TIMEOUT_S = 60  # give up if nobody answers
 GREETING_QUIET_S = 1.0  # agent finished their greeting when their text stops this long
@@ -60,5 +60,6 @@ async def open_call(
         if is_network_message(signals.heard):
             raise NotReachable(f"Not reachable (recorded message): 「{signals.heard.strip()}」")
     if router.ai_to_call:
-        await live.say(f"Say only this, then stop and wait for the agent's reply: {OPENING}")
+        opening = opening_line(router.client_name)
+        await live.say(f"Say only this, then stop and wait for the agent's reply: {opening}")
     await asyncio.Event().wait()  # stay running; the call ends through the other loops

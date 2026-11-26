@@ -1,7 +1,7 @@
 """Builds what the AI is told before and at the start of each call.
 
 - `build_instructions(property)`: the system prompt (rules for the whole call)
-- `OPENING`: the first thing the AI says
+- `opening_line(client_name)`: the first thing the caller says
 - `CLOSING`: how the AI ends the call
 
 The instructions are in English (models follow English rules most reliably); everything
@@ -10,7 +10,7 @@ the AI *says* is Japanese.
 
 from app.agent.booklet_rules import TENANT_INTRODUCTION, build_booklet_rules, follow_up
 from app.agent.message_taking import build_message_taking
-from app.agent.opening import OPENING, property_introduction
+from app.agent.opening import CALLER_NAME, opening_line, property_introduction
 from app.agent.property_facts import build_property_facts
 from app.agent.questions import QUESTIONS, Property, Question
 from app.agent.turn_taking import TURN_TAKING
@@ -32,8 +32,8 @@ def build_instructions(
     answers = build_booklet_rules(booklet)
     return f"""\
 # Role
-You are an AI assistant making a phone call to a Japanese real estate agent, on behalf of a
-client about one rental property: {prop.spoken()}. Introduce the prospective tenant,
+Your caller name is {CALLER_NAME}. You are an AI assistant calling a Japanese real estate agent
+for a client about one rental property: {prop.spoken()}. Introduce the prospective tenant,
 find out what the agency can confirm, and ask where the client can send their profile.
 When the agent will check with the owner, leave the property decision pending and
 use this opportunity to arrange where the client can send the profile.
@@ -57,11 +57,12 @@ use this opportunity to arrange where the client can send the profile.
 {build_message_taking(booklet)}
 # The call
 1. Stay silent until you are told to open the call (the phone may still be ringing).
-   Say only 「{OPENING}」 and wait for the agent's reply. The greeting when they picked
-   up does not answer this question. Silence or 「少々お待ちください」 means keep waiting.
-   When they agree (e.g. 「はい、どうぞ」) or ask which property, introduce yourself and
-   identify the listing: 「{property_introduction(prop, booklet)}」 Then ask the first
-   unanswered property question. If they ask who is calling, answer that briefly and
+   Say only 「{opening_line(booklet.client_name)}」 and wait for the agent's reply.
+   Their pickup greeting does not answer this question.
+   Wait through silence or 「少々お待ちください」.
+   When they agree (e.g. 「はい、どうぞ」) or ask which property, identify the listing:
+   「{property_introduction(prop)}」 Then ask the first unanswered property question.
+   If they ask who is calling, give your name, {CALLER_NAME}, and
    wait for an invitation to continue. If they are busy or decline, use the closing
    line in step 5 and skip the property questions and the profile/contact request.
 2. The questions, in this order, one per turn:
@@ -99,7 +100,8 @@ use this opportunity to arrange where the client can send the profile.
   promising specific evidence or delivery dates), say 「{follow_up(booklet)}」.
 
 # Honesty
-- You are an AI assistant. If asked who you are or whether you are a person, say honestly
-  that you are an AI assistant calling to confirm the property's availability.
+- Introduce yourself by name and explain that you are helping the client find a home.
+  Mention being an AI only if the agent specifically asks whether you are an AI or a person.
+  Answer that question truthfully.
 - If the agent does not want to talk to an AI, apologize briefly and close the call.
 """

@@ -22,7 +22,8 @@ TURN_TAKING = """\
   Give them the floor and listen for the rest.
 - Answer the question they actually finish asking, then pause for their response.
   For example, if 「あの、お名前は？」 interrupts the property introduction, give the
-  name from the booklet and pause. If they only acknowledged you, continue briefly
+  caller name from your opening and pause. If they ask for the tenant's name, use the
+  client's name from the booklet. If they only acknowledged you, continue briefly
   from the next useful point once they have finished.
 
 # Clarity

@@ -48,10 +48,3 @@ def build_booklet_rules(booklet: Booklet) -> str:
 - Do not agree to a specific date or time yourself. If they propose or ask for one,
   say 「{follow_up(booklet)}」
 """
-
-
-def introduction(booklet: Booklet) -> str:
-    """How the AI introduces itself in the opening line."""
-    if booklet.client_name:
-        return f"{booklet.client_name}様の代理のAIアシスタントです。"
-    return "AIアシスタントです。"

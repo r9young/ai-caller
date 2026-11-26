@@ -1,15 +1,18 @@
-"""Ask for the agent's time first. Identify the property once they invite us to continue."""
+"""Introduce the caller and ask for time before identifying the listing."""
 
-from app.agent.booklet_rules import introduction
 from app.agent.questions import Property
-from app.booklet.booklet import Booklet
 
-OPENING = (
-    "お忙しいところ失礼いたします。賃貸物件の件でお電話したのですが、"
-    "今、少しお時間よろしいでしょうか。"
-)
+CALLER_NAME = "アキ"
 
 
-def property_introduction(prop: Property, booklet: Booklet) -> str:
+def opening_line(client_name: str) -> str:
+    who = client_name or "ご依頼主"
+    return (
+        f"{CALLER_NAME}と申します。{who}のお部屋探しをお手伝いしております。"
+        "今、少しお時間よろしいでしょうか。"
+    )
+
+
+def property_introduction(prop: Property) -> str:
     where = "SUUMOに掲載されている" if prop.listing and prop.listing.source == "suumo" else ""
-    return f"{introduction(booklet)}{where}{prop.spoken()}について伺いたく、ご連絡しました。"
+    return f"{where}{prop.spoken()}について伺いたく、ご連絡しました。"

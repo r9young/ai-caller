@@ -1,7 +1,7 @@
 """Step 5: the questions and the AI's instructions."""
 
 from app.agent.instructions import CLOSING, build_instructions
-from app.agent.opening import OPENING, property_introduction
+from app.agent.opening import opening_line, property_introduction
 from app.agent.questions import QUESTIONS, Property
 from app.booklet.booklet import Booklet
 
@@ -19,13 +19,15 @@ def test_property_is_spoken_naturally() -> None:
 
 
 def test_opening_asks_for_time_before_identifying_the_property() -> None:
-    assert OPENING == (
-        "お忙しいところ失礼いたします。賃貸物件の件でお電話したのですが、"
+    booklet = Booklet(client_name="橋本")
+    opening = opening_line(booklet.client_name)
+    assert opening == (
+        "アキと申します。橋本のお部屋探しをお手伝いしております。"
         "今、少しお時間よろしいでしょうか。"
     )
-    script = build_instructions(PROP).split("# The call")[1]
-    intro = property_introduction(PROP, Booklet())
-    assert script.index(OPENING) < script.index(intro) < script.index(QUESTIONS[0].ja)
+    script = build_instructions(PROP, booklet).split("# The call")[1]
+    intro = property_introduction(PROP)
+    assert script.index(opening) < script.index(intro) < script.index(QUESTIONS[0].ja)
 
 
 def test_instructions_list_questions_in_order() -> None:
@@ -103,7 +105,7 @@ def test_property_introduction_mentions_suumo_for_suumo_listings() -> None:
     from app.listings.listing import Listing
 
     prop = Property.from_listing(Listing(code="1", name="ハイツ", room="305"))
-    assert "SUUMOに掲載されているハイツの305号室" in property_introduction(prop, Booklet())
+    assert "SUUMOに掲載されているハイツの305号室" in property_introduction(prop)
 
 
 def test_clarity_rules() -> None:
