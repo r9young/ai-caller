@@ -44,10 +44,20 @@ const sendInstruction = () => {
 $("sendInstruction").onclick = sendInstruction;
 $("instruction").onkeydown = (e) => { if (e.key === "Enter") sendInstruction(); };
 
-const askStart = () => { if (takenOver && !asking) control("/test/ask", { on: true }); };
-const askEnd = () => { if (asking) control("/test/ask", { on: false }); };
+let askHeld = false;
+let askRequest = Promise.resolve();
+function holdAsk(on) {
+  if (on === askHeld || (on && !takenOver)) return;
+  askHeld = on;
+  // Send the release even if the press is still awaiting its response.
+  askRequest = askRequest.then(() => control("/test/ask", { on }))
+    .catch((error) => addTurn("err", "operator", error.message));
+}
+const askStart = () => holdAsk(true);
+const askEnd = () => holdAsk(false);
 $("ask").onmousedown = askStart;
 $("ask").onmouseup = askEnd;
 $("ask").onmouseleave = askEnd;
 document.addEventListener("keydown", (e) => { if (e.key === "Alt" && !e.repeat) askStart(); });
 document.addEventListener("keyup", (e) => { if (e.key === "Alt") askEnd(); });
+window.addEventListener("blur", askEnd);

@@ -7,19 +7,19 @@ def _who(name: str) -> str:
 
 def takeover_message(name: str) -> str:
     return (
-        f"{_who(name)} (your client) has joined the call and is now talking with the agent "
-        "himself. From now on stay completely silent: do not speak to the agent at all. Keep "
-        "listening and remember everything said. Only speak when told the client is asking "
-        "you privately."
+        f"{_who(name)} has taken over the call. Stop speaking immediately, even mid-sentence. "
+        "Listen to the client and the agent and remember what both say. Until the client "
+        "hands the call back, stay completely silent. Do not acknowledge the handover, "
+        "answer the agent, or prompt either person. Only respond to an explicit private question."
     )
 
 
 def ask_message(name: str) -> str:
     return (
         f"PRIVATE QUESTION: {_who(name)} is now speaking only to you; the agent cannot hear "
-        "either of you. Answer him briefly in the language he uses (English or Japanese), "
-        "e.g. explain or translate what the agent just said. After answering, stay silent "
-        "again; the client is still talking with the agent."
+        "either of you. Listen to the question. Wait for the cue to answer after the client "
+        "releases Ask AI. Then answer privately in the language the client used and return "
+        "to listening silently."
     )
 
 

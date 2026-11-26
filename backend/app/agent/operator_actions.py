@@ -9,7 +9,7 @@ async def set_paused(router: CallRouter, on: bool) -> None:
         return  # nothing to change, or the operator is talking anyway
     router.paused = on
     if on:
-        router.clear_call_output()  # stop the AI mid-sentence
+        router.clear_ai_playback()
         if router.live:
             await router.live.add_instructions(pause_message())
     elif router.live:

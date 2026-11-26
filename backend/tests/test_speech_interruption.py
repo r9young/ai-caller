@@ -8,13 +8,13 @@ from unittest.mock import AsyncMock, Mock
 import numpy as np
 import pytest
 
-from app.agent import call_end
+from app.agent import call_end, call_router
 from app.agent.answer_wait import CallSignals
 from app.agent.call_audio import CallAudio
 from app.agent.call_router import CallRouter
 from app.agent.conversation_loops import handle_live
 from app.agent.instructions import CLOSING
-from app.agent.live_events import AgentTranscriptDelta, AiAudio
+from app.agent.live_events import AgentTranscriptDelta, AiAudio, AiTranscriptDelta
 from app.audio import speech_interruption
 from app.audio.speech_interruption import (
     MAX_YIELD_S,
@@ -77,8 +77,10 @@ def test_new_speech_cuts_once_releases_and_cannot_hold_a_call_indefinitely(monke
         assert not detector.yielding
 
 
-def test_public_audio_yields_then_resumes_and_private_audio_still_works():
+def test_interruption_and_takeover_mute_audio_except_for_a_requested_private_reply(monkeypatch):
     router, detector = CallRouter(), Mock()
+    router.live = AsyncMock()
+    monkeypatch.setattr(call_router, "PRIVATE_REPLY_QUIET_S", 0.01)
     detector.suppress_output.return_value = False
     speaker, operator = Mock(), Mock()
     audio = CallAudio(speaker, None, operator, detector)
@@ -89,9 +91,21 @@ def test_public_audio_yields_then_resumes_and_private_audio_still_works():
         detector.suppress_output.return_value = True
         yield AiAudio(pcm)
         yield AgentTranscriptDelta("お名前は？")
-        router.takeover = True
+        router.enabled = True
+        await router.set_takeover(True)
+        yield AgentTranscriptDelta("聞こえますか？")
         yield AiAudio(private)
-        router.takeover = detector.suppress_output.return_value = False
+        yield AiTranscriptDelta("Unheard fragment")
+        await router.set_asking(True)
+        await router.set_asking(False)
+        yield AiAudio(private)
+        yield AiTranscriptDelta("Your private answer.")
+        handback = asyncio.create_task(router.set_takeover(False))
+        await asyncio.sleep(0)
+        assert not handback.done() and not router.ai_to_call
+        yield AiAudio(private)
+        await asyncio.wait_for(handback, timeout=1)
+        detector.suppress_output.return_value = False
         yield AiAudio(reply)
 
     recorded, emit = [], AsyncMock()
@@ -101,9 +115,14 @@ def test_public_audio_yields_then_resumes_and_private_audio_still_works():
         )
     )
     assert [c.args for c in speaker.write.call_args_list] == [(pcm,), (reply,)]
-    assert [c.args[1] for c in operator.headset.write.call_args_list] == [pcm, private, reply]
-    assert recorded == [pcm, bytes(len(pcm)), private, reply]
-    emit.assert_awaited_once_with({"type": "transcript", "speaker": "agent", "text": "お名前は？"})
+    monitored = [c.args[1] for c in operator.headset.write.call_args_list]
+    assert monitored == [pcm, private, private, reply]
+    assert recorded == [pcm] + [bytes(len(pcm))] * 4 + [reply]
+    assert [c.args[0] for c in emit.await_args_list] == [
+        {"type": "transcript", "speaker": "agent", "text": "お名前は？"},
+        {"type": "transcript", "speaker": "agent", "text": "聞こえますか？"},
+        {"type": "transcript", "speaker": "ai_private", "text": "Your private answer."},
+    ]
 
 
 def test_a_distinct_ai_reply_gets_through_even_when_input_stays_voiced(monkeypatch):

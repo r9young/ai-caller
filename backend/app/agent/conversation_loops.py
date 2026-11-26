@@ -73,14 +73,15 @@ async def handle_live(
 ) -> None:
     async for event in live.events():
         if isinstance(event, AiAudio):
-            yielding = (
+            muted = (router is not None and not router.allow_ai_playback(event.pcm)) or (
                 audio.interruption
                 and (router is None or router.ai_to_call)
                 and audio.interruption.suppress_output(event.pcm)
             )
             if record:
-                record(bytes(len(event.pcm)) if yielding else event.pcm)
-            if yielding:
+                private_reply = router is not None and router.takeover
+                record(bytes(len(event.pcm)) if muted or private_reply else event.pcm)
+            if muted:
                 continue  # the mic and Live's transcript stream keep running
             # Live streams silence between turns; only play real sound so the
             # half-duplex mic gate can see when the AI is really talking.
@@ -93,6 +94,8 @@ async def handle_live(
                     audio.operator.headset.write("ai", event.pcm)  # operator hears the AI
                 ai_level["ai"] = max(ai_level["ai"], level(event.pcm))
         elif isinstance(event, AiTranscriptDelta):
+            if router is not None and router.listen_only:
+                continue  # stray generated speech was muted on both outputs
             private = router is not None and router.ai_private  # jumped in / paused
             if signals and not private:
                 signals.ai_text(event.text)

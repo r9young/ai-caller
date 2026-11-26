@@ -89,8 +89,8 @@ class VoiceConversation:
                     handle_live(
                         live, audio, emit, ai_level, recording.audio.write_ai, signals, router
                     ),
-                    open_call(live, signals, self._wait_for_answer),
-                    end_after_closing(signals, audio.interruption),  # finishing this ends the call
+                    open_call(live, signals, self._wait_for_answer, router),
+                    end_after_closing(signals, audio.interruption, router),
                     live_status(
                         recording.transcript,
                         emit,

@@ -8,6 +8,7 @@ it rings; it opens once the agent has answered and finished their greeting
 import asyncio
 import time
 
+from app.agent.call_router import CallRouter
 from app.agent.live_session import LiveVoiceSession
 from app.agent.network_messages import is_network_message
 from app.agent.opening import OPENING
@@ -47,7 +48,7 @@ class CallSignals:
 
 
 async def open_call(
-    live: LiveVoiceSession, signals: CallSignals, wait_for_answer: bool
+    live: LiveVoiceSession, signals: CallSignals, wait_for_answer: bool, router: CallRouter
 ) -> None:
     if wait_for_answer:
         try:
@@ -58,5 +59,6 @@ async def open_call(
             await asyncio.sleep(0.1)
         if is_network_message(signals.heard):
             raise NotReachable(f"Not reachable (recorded message): 「{signals.heard.strip()}」")
-    await live.say(f"Say only this, then stop and wait for the agent's reply: {OPENING}")
+    if router.ai_to_call:
+        await live.say(f"Say only this, then stop and wait for the agent's reply: {OPENING}")
     await asyncio.Event().wait()  # stay running; the call ends through the other loops

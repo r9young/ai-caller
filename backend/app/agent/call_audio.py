@@ -35,20 +35,24 @@ def call_audio(
     router: CallRouter,
 ) -> Iterator[CallAudio]:
     with SpeakerOutput(out_dev) as speaker, ExitStack() as stack:
-        router.clear_call_output = speaker.clear
         gate = mic_gate(settings.audio_echo_mode, speaker, settings.audio_echo_tail_ms)
         operator = None
         if operator_configured(settings):
             operator = stack.enter_context(OperatorAudio(settings, speaker, router))
+
+        def clear_ai_playback() -> None:
+            speaker.clear()
+            if operator:
+                operator.headset.clear("ai")
+
+        router.clear_ai_playback = clear_ai_playback
         router.enabled = operator is not None and operator.can_talk
         interruption = SpeechInterruption() if gate is None else None
         loop = asyncio.get_running_loop()
 
         def check_interruption(pcm: bytes, was_playing: bool) -> None:
             if interruption.hear(pcm, was_playing and router.ai_to_call):
-                speaker.clear()
-                if operator:
-                    operator.headset.clear("ai")
+                clear_ai_playback()
             router.last_agent_voice = interruption.last_speech
 
         def on_agent(pcm: bytes) -> None:  # audio thread

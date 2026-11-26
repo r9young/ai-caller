@@ -2,10 +2,13 @@
 
 import asyncio
 import struct
+from contextlib import nullcontext
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent import call_audio, call_router
 from app.agent.call_router import CallRouter
 from app.api.console_state import console
 from app.audio.devices import AudioDevice
@@ -30,7 +33,7 @@ class FakeLive:
 def ready_router() -> tuple[CallRouter, FakeLive, list]:
     r, live, cleared, notes = CallRouter("橋本"), FakeLive(), [], []
     r.enabled, r.live = True, live
-    r.clear_call_output = lambda: cleared.append(True)
+    r.clear_ai_playback = lambda: cleared.append(True)
 
     async def emit(m: dict) -> None:
         notes.append(m)
@@ -39,17 +42,22 @@ def ready_router() -> tuple[CallRouter, FakeLive, list]:
     return r, live, [*notes, cleared]
 
 
-def test_modes_route_audio_correctly() -> None:
+def test_modes_route_audio_correctly(monkeypatch) -> None:
     r, _live, _ = ready_router()
-    assert (r.ai_to_call, r.operator_to_call, r.operator_to_ai) == (True, False, False)
-    asyncio.run(r.set_takeover(True))
-    assert (r.ai_to_call, r.operator_to_call, r.operator_to_ai) == (False, True, True)
-    asyncio.run(r.set_asking(True))
-    assert (r.ai_to_call, r.operator_to_call, r.operator_to_ai) == (False, False, True)
-    assert r.input_speaker() == "operator"
-    asyncio.run(r.set_asking(False))
-    asyncio.run(r.set_takeover(False))
-    assert (r.ai_to_call, r.takeover, r.asking) == (True, False, False)
+    monkeypatch.setattr(call_router, "PRIVATE_REPLY_WAIT_S", 0.01)
+
+    async def run():
+        assert (r.ai_to_call, r.operator_to_call, r.operator_to_ai) == (True, False, False)
+        await r.set_takeover(True)
+        assert (r.ai_to_call, r.operator_to_call, r.operator_to_ai) == (False, True, True)
+        await r.set_asking(True)
+        assert (r.ai_to_call, r.operator_to_call, r.operator_to_ai) == (False, False, True)
+        assert r.input_speaker() == "operator"
+        await r.set_asking(False)
+        await asyncio.wait_for(r.set_takeover(False), timeout=1)  # no private answer arrived
+        assert (r.ai_to_call, r.takeover, r.asking) == (True, False, False)
+
+    asyncio.run(run())
 
 
 def test_ai_is_told_about_each_mode_change() -> None:
@@ -84,6 +92,28 @@ def test_mixing() -> None:
     assert out.pull(3) == pcm(11, 20, 0)
 
 
+def test_jump_in_clears_buffered_ai_but_keeps_agent_audio(monkeypatch) -> None:
+    device = AudioDevice(0, "Headphones", 1, 2, 48000.0)
+    headset = MixedOutput(device, ("agent", "ai"))
+    speaker = Mock()
+    operator = Mock(headset=headset, can_talk=True)
+    monkeypatch.setattr(call_audio, "SpeakerOutput", lambda *_: nullcontext(speaker))
+    monkeypatch.setattr(call_audio, "OperatorAudio", lambda *_: nullcontext(operator))
+    monkeypatch.setattr(call_audio, "MicInput", lambda *args, **kwargs: nullcontext())
+    settings = Settings(_env_file=None, operator_input_device="mic", operator_output_device="usb")
+
+    async def run():
+        router = CallRouter()
+        with call_audio.call_audio(settings, device, device, Mock(), router):
+            headset.write("ai", pcm(100, 100))
+            headset.write("agent", pcm(10, 20))
+            await router.set_takeover(True)
+            speaker.clear.assert_called_once_with()
+            assert headset.pull(2) == pcm(10, 20)
+
+    asyncio.run(run())
+
+
 @pytest.fixture
 def client():
     with TestClient(create_app(Settings(_env_file=None))) as c:
@@ -91,21 +121,22 @@ def client():
     console.router, console.task = None, None
 
 
-def test_controls_api(client: TestClient) -> None:
+def test_controls_api(client: TestClient, monkeypatch) -> None:
     assert client.post("/test/takeover", json={"on": True}).status_code == 409  # no call
 
-    async def never_ends() -> None:
+    async def simulated_call(settings, emit, prop, wait_for_answer, router) -> None:
+        router.enabled = True
         await asyncio.Event().wait()
 
-    r, _live, _ = ready_router()
-    console.router = r
-    console.task = asyncio.new_event_loop().create_task(never_ends())  # "running"
+    monkeypatch.setattr(console, "run_factory", simulated_call)
+    assert client.post("/test/start", json={"property_name": "Test"}).status_code == 200
     try:
         assert client.post("/test/ask", json={"on": True}).status_code == 409  # jump in first
         assert client.post("/test/takeover", json={"on": True}).json()["takeover"] is True
         assert client.post("/test/ask", json={"on": True}).json()["asking"] is True
+        assert client.post("/test/takeover", json={"on": False}).json()["takeover"] is False
     finally:
-        console.task.cancel()
+        client.post("/test/stop")
 
 
 def test_pause_and_instructions() -> None:
