@@ -5,15 +5,17 @@ import struct
 from contextlib import nullcontext
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
+import sounddevice as sd
 from fastapi.testclient import TestClient
 
-from app.agent import call_audio, call_router
+from app.agent import call_audio, call_router, operator_audio
 from app.agent.call_router import CallRouter
 from app.api.console_state import console
 from app.audio.devices import AudioDevice
 from app.audio.mixed_output import MixedOutput
-from app.audio.pcm import mix
+from app.audio.pcm import SAMPLE_RATE, level, mix
 from app.config import Settings
 from app.main import create_app
 
@@ -90,6 +92,48 @@ def test_mixing() -> None:
     out.write("agent", pcm(10, 20))
     out.write("ai", pcm(1))
     assert out.pull(3) == pcm(11, 20, 0)
+
+
+def test_call_matches_quiet_agent_to_aki_in_the_headset(monkeypatch) -> None:
+    device = AudioDevice(0, "USB Headset", 1, 2, SAMPLE_RATE)
+    inputs = Mock()
+    monkeypatch.setattr(operator_audio, "resolve_device", lambda *_: device)
+    monkeypatch.setattr(sd, "RawInputStream", inputs)
+    monkeypatch.setattr(sd, "RawOutputStream", Mock())
+    settings = Settings(_env_file=None, operator_input_device="mic", operator_output_device="usb")
+    wave = np.sin(2 * np.pi * 250 * np.arange(480) / SAMPLE_RATE)
+    aki = (6400 * wave).astype(np.int16).tobytes()
+    quiet_agent = (45 * wave).astype(np.int16).tobytes()  # about 43 dB below Aki
+
+    async def run():
+        feed = Mock()
+        with call_audio.call_audio(settings, device, device, feed, CallRouter()) as audio:
+            capture = inputs.call_args.kwargs["callback"]  # agent's call input opens last
+            headset = audio.operator.headset
+            for _ in range(5):
+                capture(quiet_agent, 480, None, None)
+                monitored = headset.pull(480)
+            assert level(monitored) == pytest.approx(level(aki), rel=0.1)
+            feed.on_mic.assert_called_with(quiet_agent)
+            assert audio.speaker.buffered_ms == 0
+            headset.write("ai", aki)
+            assert headset.pull(480) == aki
+
+            # A jump in the caller's volume must still leave peak headroom.
+            loud = (30000 * wave).astype(np.int16).tobytes()
+            capture(loud, 480, None, None)
+            played = np.frombuffer(headset.pull(480), np.int16).astype(float)
+            assert 0 < np.max(np.abs(played)) < 0.9 * 32768
+            assert np.all(played * wave >= 0)
+            noise_floor = np.sign(wave).astype(np.int16).tobytes()
+            for _ in range(2):
+                capture(noise_floor, 480, None, None)
+                monitored = headset.pull(480)
+            assert monitored == noise_floor
+            capture(bytes(960), 480, None, None)
+            assert headset.pull(480) == bytes(960)
+
+    asyncio.run(run())
 
 
 def test_jump_in_clears_buffered_ai_but_keeps_agent_audio(monkeypatch) -> None:

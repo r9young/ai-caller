@@ -64,7 +64,7 @@ def call_audio(
             else:
                 router.heard("agent", level(pcm))
             if operator:
-                operator.headset.write("agent", pcm)  # operator listens in
+                operator.monitor_agent(pcm)
 
         stack.enter_context(MicInput(mic_dev, on_agent, mute_when=gate))
         yield CallAudio(speaker, gate, operator, interruption)

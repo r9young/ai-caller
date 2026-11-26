@@ -10,6 +10,7 @@ from app.audio.device_select import resolve_device
 from app.audio.echo_mode import looks_like_speakers
 from app.audio.mic_input import MicInput
 from app.audio.mixed_output import MixedOutput
+from app.audio.monitor_level import AgentMonitorLevel
 from app.audio.pcm import level
 from app.audio.speaker_output import SpeakerOutput
 from app.config import Settings
@@ -25,6 +26,7 @@ class OperatorAudio:
         self._call = call_speaker
         self._chunks: deque[bytes] = deque(maxlen=25)  # ~0.5 s of operator mic for the AI
         self._lock = threading.Lock()
+        self._agent_level = AgentMonitorLevel()
         mic = resolve_device(settings.operator_input_device, "input")
         self.headset = MixedOutput(
             resolve_device(settings.operator_output_device, "output"), ("agent", "ai")
@@ -34,6 +36,9 @@ class OperatorAudio:
         # On loudspeakers the operator mic would pick up the agent and echo it into the call,
         # so talking (jump in / ask) needs headphones; listening in works either way.
         self.can_talk = not looks_like_speakers(self.headset.device)
+
+    def monitor_agent(self, pcm: bytes) -> None:
+        self.headset.write("agent", self._agent_level.apply(pcm))
 
     def _on_mic(self, pcm: bytes) -> None:  # audio thread
         self._router.heard("operator", level(pcm))
